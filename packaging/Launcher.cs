@@ -10,6 +10,15 @@ using System.Windows.Forms;
 [assembly: AssemblyVersion("1.9.0.0")]
 
 class Launcher {
+    static string FindLibrary(string root, string pattern, string marker) {
+        if (!Directory.Exists(root)) return null;
+        string[] dirs = Directory.GetDirectories(root, pattern);
+        Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+        foreach (string dir in dirs)
+            if (File.Exists(Path.Combine(dir, marker))) return dir;
+        return null;
+    }
+
     [STAThread]
     static int Main(string[] args) {
         bool check = Array.IndexOf(args, "--self-test") >= 0;
@@ -42,8 +51,11 @@ class Launcher {
             info.UseShellExecute = false;
             info.EnvironmentVariables["WELLBEING_LAUNCHER"] = assembly.Location;
             info.EnvironmentVariables["WELLBEING_DATA"] = home;
-            info.EnvironmentVariables["TCL_LIBRARY"] = Path.Combine(runtime, @"tcl\tcl8.6");
-            info.EnvironmentVariables["TK_LIBRARY"] = Path.Combine(runtime, @"tcl\tk8.6");
+            string tclRoot = Path.Combine(runtime, "tcl");
+            string tclLib = FindLibrary(tclRoot, "tcl*", "init.tcl");
+            string tkLib = FindLibrary(tclRoot, "tk*", "tk.tcl");
+            if (tclLib != null) info.EnvironmentVariables["TCL_LIBRARY"] = tclLib;
+            if (tkLib != null) info.EnvironmentVariables["TK_LIBRARY"] = tkLib;
             int code;
             using (var process = Process.Start(info)) {
                 process.WaitForExit();

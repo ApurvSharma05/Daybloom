@@ -48,8 +48,14 @@ with tempfile.TemporaryDirectory() as td:
             if name.startswith("wellbeing/"):
                 assert z.read(name) == Path(name).read_bytes()
         z.extractall(root)
-    env = dict(os.environ, WELLBEING_LAUNCHER=str(exe), WELLBEING_DATA=td,
-               TCL_LIBRARY=str(root/"tcl/tcl8.6"), TK_LIBRARY=str(root/"tcl/tk8.6"))
+    tcl_root = root / "tcl"
+    tcl_lib = next((str(p) for p in sorted(tcl_root.glob("tcl*")) if (p / "init.tcl").is_file()), "")
+    tk_lib = next((str(p) for p in sorted(tcl_root.glob("tk*")) if (p / "tk.tcl").is_file()), "")
+    env = dict(os.environ, WELLBEING_LAUNCHER=str(exe), WELLBEING_DATA=td)
+    if tcl_lib:
+        env["TCL_LIBRARY"] = tcl_lib
+    if tk_lib:
+        env["TK_LIBRARY"] = tk_lib
     code = ("import sys;sys.path[:]=['Lib','DLLs','Lib/site-packages','.'];"
             "import runpy;runpy.run_path('bootstrap.py',run_name='__main__')")
     proc = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", code, "--self-test"],

@@ -48,10 +48,33 @@ with ZipFile(payload, "w", ZIP_DEFLATED, compresslevel=6) as z:
         z.write(base / f, f)
     tree(base/"Lib", "Lib", ("site-packages","test","tests","idlelib","ensurepip","venv","turtledemo"))
     tree(base/"DLLs", "DLLs")
-    if (base / "tcl" / "tcl8").is_dir():
-        tree(base/"tcl"/"tcl8", "tcl/tcl8")
-    for name in ("tcl8.6", "tk8.6"):
-        tree(base/"tcl"/name, "tcl/"+name)
+    tcl_root = base / "tcl"
+    tcl_dirs = {}
+    if tcl_root.is_dir():
+        for child in sorted(tcl_root.iterdir()):
+            if child.is_dir() and child.name.startswith(("tcl", "tk")):
+                tcl_dirs["tcl/" + child.name] = child
+    if not any(k.startswith("tcl/tcl") and (v / "init.tcl").is_file() for k, v in tcl_dirs.items()):
+        import tkinter
+        probe = tkinter.Tk()
+        try:
+            tcl_lib = Path(probe.tk.exprstring("$tcl_library"))
+            tk_lib = Path(probe.tk.exprstring("$tk_library"))
+        finally:
+            probe.destroy()
+        for lib_path, prefix in ((tcl_lib, "tcl"), (tk_lib, "tk")):
+            if lib_path.is_dir():
+                tcl_dirs["tcl/" + lib_path.name] = lib_path
+            parent = lib_path.parent
+            if parent.is_dir():
+                for sib in sorted(parent.iterdir()):
+                    if sib.is_dir() and sib.name.startswith(prefix) and ("tcl/" + sib.name) not in tcl_dirs:
+                        # Include module dirs such as tcl8 / tcl9 alongside tcl9.0.
+                        if sib.name in ("tcl8", "tcl9") or any(sib.glob("*.tcl")):
+                            tcl_dirs["tcl/" + sib.name] = sib
+    print("Bundling Tcl/Tk:", sorted(tcl_dirs), flush=True)
+    for target, folder in sorted(tcl_dirs.items()):
+        tree(folder, target)
     for name in ("PIL", "pystray", "cryptography", "cffi", "pycparser"):
         tree(site/name, "Lib/site-packages/"+name)
     z.write(site / "six.py", "Lib/site-packages/six.py")
