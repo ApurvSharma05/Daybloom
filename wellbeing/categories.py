@@ -5,7 +5,7 @@ CATEGORIES = ("Productivity", "Social", "Gaming", "Entertainment", "Education", 
 APP_GROUPS = {
     "Productivity": ("visual studio code", "vs code", "microsoft excel", "excel", "microsoft word", "word",
                      "microsoft powerpoint", "powerpoint", "microsoft teams", "outlook", "onenote", "notion", "slack", "figma"),
-    "Social": ("discord", "whatsapp", "telegram", "signal"),
+    "Social": ("discord", "whatsapp", "whatsapp.root", "whatsapp desktop", "telegram", "signal"),
     "Gaming": ("steam", "epic games launcher", "valorant", "minecraft", "minecraft launcher", "roblox", "roblox game client", "riot client"),
     "Entertainment": ("spotify", "netflix", "vlc media player"),
     "AI": ("chatgpt", "claude", "google gemini"),
@@ -13,7 +13,7 @@ APP_GROUPS = {
 SITE_GROUPS = {
     "Productivity": ("docs.google.com", "drive.google.com", "gmail.com", "mail.google.com", "github.com", "notion.so", "figma.com", "slack.com"),
     "Social": ("instagram.com", "discord.com", "whatsapp.com", "reddit.com", "x.com", "facebook.com", "linkedin.com"),
-    "Gaming": ("steampowered.com", "epicgames.com", "roblox.com", "minecraft.net"),
+    "Gaming": ("steampowered.com", "epicgames.com", "roblox.com", "minecraft.net", "chess.com"),
     "Entertainment": ("youtube.com", "netflix.com", "spotify.com", "twitch.tv"),
     "Education": ("coursera.org", "leetcode.com", "classroom.google.com", "khanacademy.org"),
     "AI": ("chatgpt.com", "openai.com", "claude.ai", "gemini.google.com"),

@@ -13,10 +13,29 @@ from wellbeing.storage import Store
 
 class LogoTests(unittest.TestCase):
     def test_specific_brand_before_parent_and_aliases(self):
+        from wellbeing import categories, classify
         self.assertEqual(logos.fallback("site", "m.youtube.com"), logos.fallback("site", "youtube.com"))
         self.assertNotEqual(logos.fallback("site", "music.youtube.com"), logos.fallback("site", "youtube.com"))
         self.assertIsNone(logos.fallback("site", "notyoutube.com"))
         self.assertEqual(logos.fallback("app", "WhatsApp.Root"), logos.fallback("app", "WhatsApp"))
+        self.assertEqual(logos.fallback("app", "WhatsApp Desktop"), logos.fallback("app", "WhatsApp"))
+        self.assertEqual(classify.app_name("WhatsApp.Root.exe", "WhatsApp.Root"), "WhatsApp")
+        self.assertEqual(classify.app_name("AppHost.exe", "WhatsApp.Root"), "WhatsApp")
+        self.assertEqual(categories.default_category("app", "WhatsApp.Root"), "Social")
+        self.assertEqual(categories.default_category("site", "chess.com"), "Gaming")
+        self.assertEqual(logos.fallback("site", "www.chess.com"), logos.fallback("site", "chess.com"))
+        # Historical WhatsApp.Root rows keep the crisp bundled logo even if an old icon was cached.
+        with tempfile.TemporaryDirectory() as d:
+            db = Store(Path(d) / "t.db")
+            try:
+                stale = logos.decode_favicon(logos.fallback("site", "youtube.com").split(",")[1])
+                db.add(1, 20, "WhatsApp.Root", "", "", False)
+                db.save_icon("app", "WhatsApp.Root", stale)
+                res = {"apps": [{"name": "WhatsApp.Root"}]}
+                db.add_logos(res, {})
+                self.assertEqual(res["apps"][0]["icon"], logos.fallback("app", "WhatsApp"))
+            finally:
+                db.db.close()
 
     @unittest.skipUnless(sys.platform == "win32", "Windows shortcuts")
     def test_historical_shortcut_icon_and_remote_rejection(self):

@@ -13,7 +13,8 @@ MAX_UPLOAD = 16384
 
 # Only these constant filenames can be resolved. Never turn a report into a path.
 APP = {
-    "whatsapp.root": "whatsapp", "daybloom": "wellbeing", "digital wellbeing": "wellbeing", "wellbeing": "wellbeing",
+    "whatsapp.root": "whatsapp", "whatsapp desktop": "whatsapp",
+    "daybloom": "wellbeing", "digital wellbeing": "wellbeing", "wellbeing": "wellbeing",
     "claude": "claude-ai", "vs code": "visual-studio-code", "visual studio code": "visual-studio-code",
     "google chrome": "google-chrome", "chrome": "google-chrome", "mozilla firefox": "firefox",
     "microsoft edge": "microsoft-edge", "microsoft teams": "microsoft-teams",
@@ -25,7 +26,7 @@ APP = {
 SITE = {
     **{s + ".com": s for s in ("youtube", "spotify", "github", "reddit", "discord", "instagram",
                                "google", "netflix", "linkedin", "chatgpt", "facebook", "whatsapp",
-                               "x", "leetcode", "slack", "amazon", "figma", "openai", "brave")},
+                               "x", "leetcode", "slack", "amazon", "figma", "openai", "brave", "chess")},
     "claude.ai": "claude-ai", "microsoft.com": "microsoft", "docs.google.com": "google-docs",
     "drive.google.com": "google-drive", "mail.google.com": "gmail", "gmail.com": "gmail",
     "gemini.google.com": "google-gemini", "notion.so": "notion", "twitch.tv": "twitch",

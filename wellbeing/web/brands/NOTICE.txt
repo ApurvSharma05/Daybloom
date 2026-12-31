@@ -43,3 +43,4 @@ claude-ai.png 15a1a03e1e4fea8b197ae07e88c8975de0d5977d
 microsoft.png 7c07ab3d8f63622289e222f35439fe6ab3171c5b
 google-docs.png 699a9c1a355d3964fbababeaafed155db0b0ee8d
 youtube-music.png 51cbaa7beae65743905fc4714af8259561ff25c5
+chess.png 2f8b86ccb0cb066fc2f6aae24b5e72456f06e57d

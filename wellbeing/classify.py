@@ -10,7 +10,8 @@ FRIENDLY = {"winword.exe": "Word", "excel.exe": "Excel", "powerpnt.exe": "PowerP
             "outlook.exe": "Outlook", "olk.exe": "Outlook", "ms-teams.exe": "Microsoft Teams",
             "teams.exe": "Microsoft Teams", "explorer.exe": "File Explorer",
             "code.exe": "VS Code", "onenote.exe": "OneNote", "acrobat.exe": "Acrobat",
-            "windowsterminal.exe": "Terminal", **BROWSERS}
+            "windowsterminal.exe": "Terminal", "whatsapp.root.exe": "WhatsApp",
+            "whatsapp.exe": "WhatsApp", "whatsappdesktop.exe": "WhatsApp", **BROWSERS}
 
 _SUFFIX = re.compile(
     r"(\s+and \d+ more pages?)?(\s+[-–—]\s+(Personal|Work|Profile \d+))?"
@@ -62,6 +63,8 @@ def app_name(exe, description=""):
     exe_l = exe.lower()
     if exe_l in FRIENDLY:
         return FRIENDLY[exe_l]
+    if description and description.strip().casefold() == "whatsapp.root":
+        return "WhatsApp"
     if description and len(description) <= 40:
         return description
     stem = exe[:-4] if exe_l.endswith(".exe") else exe

@@ -97,7 +97,10 @@ class Store:
                         [kind, *chunk]))
             for item in items:
                 name = item["name"]
-                icon = logos.png_uri(found[name]) if name in found else logos.fallback(kind, name)
+                if kind == "app" and name.casefold() in ("whatsapp.root", "whatsapp", "whatsapp desktop"):
+                    icon = logos.fallback(kind, name) or (logos.png_uri(found[name]) if name in found else None)
+                else:
+                    icon = logos.png_uri(found[name]) if name in found else logos.fallback(kind, name)
                 if icon:
                     item["icon"] = icon
                     if current == name:
