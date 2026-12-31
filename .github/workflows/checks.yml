@@ -1,0 +1,47 @@
+name: Build and test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up the test environment
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt playwright
+      - name: Run Windows, browser, and load checks
+        shell: cmd
+        run: |
+          call test.bat || exit /b 1
+          .venv\Scripts\python.exe -m tests.ui_smoke || exit /b 1
+          .venv\Scripts\python.exe -m tests.popup_smoke || exit /b 1
+          .venv\Scripts\python.exe -m tests.load_smoke || exit /b 1
+      - name: Build portable release
+        shell: cmd
+        run: |
+          .venv\Scripts\python.exe packaging\build.py || exit /b 1
+          .venv\Scripts\python.exe packaging\verify.py || exit /b 1
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and check Android companion
+        working-directory: android
+        run: bash ./gradlew :app:assembleDebug :app:lintDebug --no-daemon

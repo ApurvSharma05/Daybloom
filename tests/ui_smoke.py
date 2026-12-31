@@ -1,7 +1,7 @@
 """Optional local dashboard smoke test. Requires Playwright and Chrome."""
 import tempfile
 import threading
-import time
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -9,19 +9,23 @@ from playwright.sync_api import sync_playwright
 from wellbeing import config
 from wellbeing.server import make_server
 from wellbeing.tracker import Tracker
-from wellbeing.storage import Store
+from wellbeing.storage import Store, summary
 from wellbeing.classify import TabReports
 
 
 def main():
+    today = datetime(2026, 12, 20, 12)
     with tempfile.TemporaryDirectory() as tmp, patch.multiple(
-            config, DATA_DIR=Path(tmp), CONFIG_PATH=Path(tmp)/"config.json"):
+            config, DATA_DIR=Path(tmp), CONFIG_PATH=Path(tmp)/"config.json"), patch(
+            "wellbeing.server.summary", side_effect=lambda db, name: summary(db, name, today)):
         db = Store(Path(tmp)/"test.db")
-        now = time.time()
+        now = today.timestamp()
         db.add(now-90, now, "Test", "Demo", "", False)
         for i in range(8):
             db.add(now-30, now, "Studio " + str(i), "", "site" + str(i) + ".example", False)
         db.add(now-50, now, "Spotify", "", "youtube.com", False)
+        previous = datetime(2026, 11, 20, 11).timestamp()
+        db.add(previous, previous+1800, "Spotify", "", "youtube.com", False)
         reports = TabReports()
         tracker = Tracker(db, None, reports, config.load())
         from wellbeing.icons import app_icon
@@ -56,18 +60,19 @@ def main():
                 page.locator("#startup-note").filter(has_text="No startup").wait_for()
                 assert startup["state"] == "off"
                 page.reload()
-                page.wait_for_selector("#apps button")
-                page.wait_for_selector("#apps .badge img")
-                assert page.eval_on_selector("#apps .badge img", "img => img.naturalWidth === 32")
+                page.wait_for_selector("#rank-rows button")
+                page.wait_for_selector("#rank-rows .badge img")
+                assert page.eval_on_selector("#rank-rows .badge img", "img => img.naturalWidth === 32")
+                assert page.eval_on_selector(".overview-cloud", "img => img.naturalWidth > 0")
                 assert not page.is_visible("#welcome")
                 page.click("#settings-btn")
                 assert not page.is_checked("#startup-toggle")
                 page.click("#startup-toggle")
                 page.locator("#startup-note").filter(has_text="Registered").wait_for()
                 page.click("#close-settings")
-                assert page.eval_on_selector(".mascot", "img => img.naturalWidth > 0")
-                page.wait_for_selector("#sites .badge img")
-                page.click("#more-sites")
+                page.click("#rank-sites")
+                page.wait_for_selector("#rank-rows .badge img")
+                page.click("#more-ranked")
                 assert page.locator("#results .row").count() == 9
                 page.fill("#filter","YOUTuBe")
                 page.click("#results button")
@@ -75,6 +80,29 @@ def main():
                 page.click("#back")
                 assert page.input_value("#filter") == "YOUTuBe"
                 page.keyboard.press("Escape")
+                page.click('[data-range="month"]')
+                page.wait_for_selector("#comparison-legend")
+                assert page.locator("#days .col").count() == 20
+                assert page.locator("#days .previous-bar:not(.zero)").count() == 1
+                assert page.inner_text("#comparison-period") == "Dec 1 – Dec 20 vs Nov 1 – Nov 20"
+                assert page.inner_text("#rank-secondary") == "Change"
+                assert "−29m" in page.inner_text("#rank-rows")
+                page.click("#compare")
+                assert not page.is_visible("#comparison-legend")
+                assert page.locator("#days .previous-bar").count() == 0
+                assert page.inner_text("#rank-secondary") == "Share"
+                page.click("#compare")
+                page.locator("#days .col").last.click()
+                assert page.inner_text("#detail-caption") == "Nov 20 · 30m"
+                page.click("#clear")
+                page.set_viewport_size({"width": 320, "height": 568})
+                page.click("#activity-open")
+                assert page.is_visible("#comparison-legend")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.click("#activity-dialog [data-close]")
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.click('[data-range="today"]')
+                page.wait_for_selector("#hours-card")
                 page.click("#breakdown")
                 page.click("#legend button")
                 page.wait_for_selector("#inspect")

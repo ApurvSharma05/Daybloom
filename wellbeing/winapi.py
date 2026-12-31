@@ -1,5 +1,6 @@
 """The few Windows calls the tracker needs, through ctypes (no pywin32)."""
 import ctypes
+import sys
 import winreg
 from ctypes import wintypes as w
 from functools import lru_cache
@@ -139,6 +140,28 @@ def passive_activity():
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
+def widget_shortcut(enabled, toggle, stop):
+    """Own the Ctrl+Alt+W registration and its messages on this thread."""
+    message = w.MSG()
+    user32.PeekMessageW(ctypes.byref(message), None, 0x0312, 0x0312, 0)
+    registered = requested = False
+    try:
+        while not stop.wait(.15):
+            active = enabled()
+            if active != requested:
+                requested = active
+                if active:
+                    registered = bool(user32.RegisterHotKey(None, 1, 0x4003, ord("W")))
+                elif registered:
+                    user32.UnregisterHotKey(None, 1)
+                    registered = False
+            if registered and user32.PeekMessageW(ctypes.byref(message), None, 0x0312, 0x0312, 1):
+                toggle()
+    finally:
+        if registered:
+            user32.UnregisterHotKey(None, 1)
+
+
 def autostart_command_value():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
@@ -186,20 +209,74 @@ def set_dpi_aware():
         pass
 
 
-def enable_rounded_corners(hwnd):
-    """Ask Windows 11 DWM for native rounded corners on a borderless window."""
+def enable_rounded_corners(hwnd, native=True):
+    """Use a single outline. Glass supplies its own radius and rim."""
     try:
         dwmapi = ctypes.WinDLL("dwmapi")
-        dwmwa_corner_pref = 33
-        dwmwcp_round = ctypes.c_int(2)
-        dwmapi.DwmSetWindowAttribute(
-            w.HWND(hwnd),
-            dwmwa_corner_pref,
-            ctypes.byref(dwmwcp_round),
-            ctypes.sizeof(dwmwcp_round),
-        )
+        corner = ctypes.c_int(2 if native else 1)
+        border = w.DWORD(0xffffffff if native else 0xfffffffe)
+        dwmapi.DwmSetWindowAttribute(w.HWND(hwnd), 33, ctypes.byref(corner), ctypes.sizeof(corner))
+        dwmapi.DwmSetWindowAttribute(w.HWND(hwnd), 34, ctypes.byref(border), ctypes.sizeof(border))
     except (OSError, AttributeError):
         pass
+
+
+class _HighContrast(ctypes.Structure):
+    _fields_ = [("size", w.UINT), ("flags", w.DWORD), ("scheme", w.LPWSTR)]
+
+
+def transparency_allowed():
+    contrast = _HighContrast(ctypes.sizeof(_HighContrast), 0, None)
+    if user32.SystemParametersInfoW(0x42, contrast.size, ctypes.byref(contrast), 0) and contrast.flags & 1:
+        return False
+    try:
+        path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as key:
+            return bool(winreg.QueryValueEx(key, "EnableTransparency")[0])
+    except OSError:
+        return True
+
+
+class _CompositionData(ctypes.Structure):
+    _fields_ = [("attribute", ctypes.c_int), ("policy", ctypes.c_void_p), ("size", ctypes.c_size_t)]
+
+
+def set_widget_backdrop(hwnd, opacity):
+    """Tint the acrylic behind Tk's client area without fading the text."""
+    if sys.getwindowsversion().build < 17134:
+        return False
+    try:
+        # WCA_ACCENT_POLICY accepts an ABGR tint. Zero disables acrylic.
+        # Keep enough shade for white labels even at the clearest preset.
+        tint = round(255 * max(.40, opacity ** 5.5)) << 24 | 0x110702
+        # Clip the acrylic itself to SetWindowRgn, including the four corners.
+        policy = (w.DWORD * 4)(4 if opacity else 0, 0x10, tint, 0)
+        data = _CompositionData(19, ctypes.addressof(policy), ctypes.sizeof(policy))
+        return bool(user32.SetWindowCompositionAttribute(w.HWND(hwnd), ctypes.byref(data)))
+    except (OSError, AttributeError):
+        return False
+
+
+def clip_widget_corners(hwnd, diameter):
+    """Keep a rounded outline when the layered widget has no DWM corner radius."""
+    window = w.HWND(hwnd)
+    if not diameter:
+        return bool(user32.SetWindowRgn(window, None, True))
+    bounds = w.RECT()
+    if not user32.GetWindowRect(window, ctypes.byref(bounds)):
+        return False
+    gdi = ctypes.WinDLL("gdi32")
+    gdi.CreateRoundRectRgn.restype = w.HANDLE
+    gdi.DeleteObject.argtypes = [w.HANDLE]
+    user32.SetWindowRgn.argtypes = [w.HWND, w.HANDLE, w.BOOL]
+    region = gdi.CreateRoundRectRgn(0, 0, bounds.right - bounds.left + 1,
+                                    bounds.bottom - bounds.top + 1, diameter, diameter)
+    if not region:
+        return False
+    if user32.SetWindowRgn(window, region, True):
+        return True  # Windows owns the region now.
+    gdi.DeleteObject(region)
+    return False
 
 
 def send_to_bottom(hwnd):

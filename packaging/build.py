@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from PIL import Image
+from firefox_extension import write_firefox_zip
 
 version = runpy.run_path("wellbeing/__init__.py")["__version__"]
 if sys.version_info[:2] != (3, 14) or platform.machine().lower() not in ("amd64", "x86_64"):
@@ -42,15 +43,18 @@ with ZipFile(payload, "w", ZIP_DEFLATED, compresslevel=6) as z:
     tree(base/"DLLs", "DLLs")
     for name in ("tcl8", "tcl8.6", "tk8.6"):
         tree(base/"tcl"/name, "tcl/"+name)
-    for name in ("PIL", "pystray"):
+    for name in ("PIL", "pystray", "cryptography", "cffi", "pycparser"):
         tree(site/name, "Lib/site-packages/"+name)
     z.write(site / "six.py", "Lib/site-packages/six.py")
-    for prefix in ("six", "pystray", "pillow"):
+    for binary in site.glob("_cffi_backend*.pyd"):
+        z.write(binary, "Lib/site-packages/" + binary.name)
+    for prefix in ("six", "pystray", "pillow", "cryptography", "cffi", "pycparser"):
         for folder in site.glob(prefix+"-*.dist-info"):
             tree(folder, "Lib/site-packages/"+folder.name)
     for f in Path("wellbeing").glob("*.py"):
         z.write(f)
     tree(Path("wellbeing/web"), "wellbeing/web")
+    tree(Path("wellbeing/widget_themes"), "wellbeing/widget_themes")
     z.write("packaging/bootstrap.py", "bootstrap.py")
     z.write("tests/__init__.py")
     z.write("tests/windows_smoke.py")
@@ -69,6 +73,8 @@ with ZipFile(bundle, "w", ZIP_DEFLATED) as z:
     z.write(exe, exe.name)
     z.write("START-HERE.txt")
     z.write("README.md")
+    tree(Path("docs/images"), "docs/images")
+    z.write("PRIVACY.md")
     for filename in ("LICENSE.txt", "NOTICE.txt"):
         z.write(Path("wellbeing/web/brands") / filename, "logo-credits/" + filename)
     for item in ext_files:
@@ -85,3 +91,10 @@ with ZipFile(ext_bundle) as archive:
     if archive.testzip() is not None:
         raise RuntimeError("Damaged extension ZIP")
 print(ext_bundle, ext_bundle.stat().st_size)
+
+firefox_bundle = out/f"Wellbeing-Firefox-{version}-development.zip"
+write_firefox_zip(Path("extension"), firefox_bundle)
+with ZipFile(firefox_bundle) as archive:
+    if archive.testzip() is not None:
+        raise RuntimeError("Damaged Firefox extension ZIP")
+print(firefox_bundle, firefox_bundle.stat().st_size)

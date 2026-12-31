@@ -104,7 +104,8 @@ def main():
     )
 
     try:
-        server = make_server(cfg["port"], store, tracker, reports, widget=widget)
+        server = make_server(cfg["port"], store, tracker, reports, widget=widget,
+                             companion_path=config.DATA_DIR / "companion.json")
     except OSError:
         store.db.close()
         if not existing_tracker(cfg["port"]):
@@ -116,7 +117,7 @@ def main():
 
     migrate = (getattr(sys, "wellbeing_exe", None) and winapi.autostart_enabled()
                and winapi.autostart_command_value() != autostart_command())
-    if (not cfg["startup_configured"] or migrate) and "--silent" not in sys.argv:
+    if migrate and "--silent" not in sys.argv:
         try:
             register_startup(winapi)
             config.update(cfg, startup_configured=True)
@@ -145,8 +146,11 @@ def main():
     server.quit_app = widget.quit_app = quit_app
     http_thread = threading.Thread(target=server.serve_forever, daemon=True)
     worker = threading.Thread(target=tracker.run, daemon=True)
+    hotkey = threading.Thread(target=winapi.widget_shortcut, args=(lambda: cfg["widget_shortcut"],
+                              widget.toggle_visible, tracker.stop_event), daemon=True)
     http_thread.start()
     worker.start()
+    hotkey.start()
 
     def toggle_pause(icon, item):
         tracker.set_paused(not tracker.paused)
@@ -226,6 +230,7 @@ def main():
         http_thread.join()
         server.server_close()
         worker.join()
+        hotkey.join(timeout=2)
         with store.lock:
             store.db.close()
 

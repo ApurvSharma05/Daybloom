@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Understand screen time on your Windows PC with a private dashboard, a desktop widget, and an optional Android companion.">
+  <title>Wellbeing for Windows</title>
+  <style>
+    :root{color-scheme:light dark;--page:light-dark(#f6f3ef,#19171c);--card:light-dark(#fffcfa,#242125);--ink:light-dark(#25212a,#f3eff5);--muted:light-dark(#655d68,#bfafc6);--line:light-dark(#e3dce4,#403746);--accent:light-dark(#60418d,#d1b0f4);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink)}a{color:var(--accent)}
+    header,main,footer{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+    header,footer{display:flex;justify-content:space-between;align-items:center;padding-block:18px;gap:12px}
+    header{border-bottom:1px solid var(--line)}header strong{font-size:19px}nav{display:flex;gap:16px;flex-wrap:wrap}
+    nav a{text-decoration:none;font-size:14px}a:hover{text-decoration:underline}
+    .intro{padding-block:clamp(30px,7vw,82px) 32px;max-width:720px}
+    h1,h2,p{margin:0}h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.065em;line-height:1.04;font-weight:680}
+    h2{font-size:22px;letter-spacing:-.025em;line-height:1.25}.intro p{color:var(--muted);font-size:clamp(17px,2.5vw,22px);max-width:570px;margin:18px 0 22px}
+    .button{display:inline-block;padding:10px 16px;background:var(--accent);color:var(--card);font-weight:650;border-radius:7px;text-decoration:none}
+    .product{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .product img{width:100%;height:auto;display:block}.product figcaption{padding:10px 14px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+    .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-block:38px;padding-block:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .features p,#privacy p{color:var(--muted);margin-top:8px}#privacy{max-width:720px;margin-bottom:26px}footer{font-size:13px;color:var(--muted)}
+    @media(max-width:650px){.features{grid-template-columns:1fr;gap:17px;margin-block:22px}footer{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Wellbeing</strong>
+    <nav aria-label="Page links"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="https://github.com/ApurvSharma05/wellbeing-tracker">GitHub</a></nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>See where your PC time goes.</h1>
+      <p>Follow your apps and websites from day to month. Explore the patterns at your own pace, with your activity stored on your Windows PC.</p>
+      <a class="button" href="https://github.com/ApurvSharma05/wellbeing-tracker/releases">Windows releases</a>
+    </section>
+    <figure class="product">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="images/dashboard-dark.png">
+        <img src="images/dashboard-light.png" alt="Wellbeing dashboard with a screen-time chart and ranked apps">
+      </picture>
+      <figcaption>Wellbeing dashboard with sample activity</figcaption>
+    </figure>
+    <section class="features" id="features" aria-label="Features">
+      <div><h2>Understand your time</h2><p>Compare periods, review your activity timeline, and see which apps account for your day.</p></div>
+      <div><h2>See it at a glance</h2><p>Keep the Windows widget nearby, or see your PC totals on a paired Android phone.</p></div>
+      <div><h2>Keep your history</h2><p>Choose what is recorded, remove individual records, and save backups you can restore.</p></div>
+    </section>
+    <section id="privacy">
+      <h2>Local by default</h2>
+      <p>Wellbeing requires no account or cloud service. Android sharing is optional and connects paired devices on your private network.</p>
+    </section>
+  </main>
+  <footer><span>Wellbeing for Windows</span><a href="https://github.com/ApurvSharma05/wellbeing-tracker">Source and setup guide</a></footer>
+</body>
+</html>

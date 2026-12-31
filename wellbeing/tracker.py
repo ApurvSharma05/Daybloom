@@ -72,7 +72,7 @@ class Tracker:
         source = "none"
         if exe in BROWSERS:
             report = self.reports.recent(exe)
-            if exe != "firefox.exe" and report and report[-1]:
+            if report and report[-1]:
                 return self._stop("excluded")
             if not estimated and config.excluded(site, self.cfg):
                 return self._stop("excluded")
@@ -116,12 +116,13 @@ class Tracker:
             self.current = (key, self.store.add(start, now, *key))
             if self.first_row is None:
                 self.first_row = self.current[1]
-        if len(window) > 3 and app not in self.icon_attempts:
+        if len(window) > 3 and now >= self.icon_attempts.get((app, window[3]), 0):
             from .icons import app_icon
             if len(self.icon_attempts) >= 128:
                 self.icon_attempts.pop(next(iter(self.icon_attempts)))
-            self.icon_attempts[app] = True
-            self.store.save_icon("app", app, app_icon(window[3]))
+            icon = app_icon(window[3])
+            self.icon_attempts[(app, window[3])] = float("inf") if icon else now + 300
+            self.store.save_icon("app", app, icon)
         if source == "extension" and exe in self.pending_icons:
             host, png = self.pending_icons.pop(exe)
             if site == host:

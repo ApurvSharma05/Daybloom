@@ -9,13 +9,9 @@
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2.5-.2 2 3.5L20 11v2l1.5 2.7-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.5.2-2-3.5L4 13v-2L2.5 8.3l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
-  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
   <symbol id="chart" viewBox="0 0 24 24"><path stroke-width="3" d="M4 19v-6m5 6V5m5 14V9m5 10V3"/></symbol>
   <symbol id="pie" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z"/></symbol>
-  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
-  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4 0v-3"/></symbol>
   <symbol id="widget" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="3"/><rect x="11" y="10" width="8" height="7" rx="1.5"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
   <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
@@ -23,7 +19,7 @@
 <header><div class="shell nav">
   <div class="brand"><img src="/favicon.svg" width="36" height="36" alt="">Wellbeing</div>
   <div class="controls">
-    <span id="status-pill" class="pill"><i></i><span id="status-text">Starting</span></span>
+    <span id="status-text" class="tracker-status">Starting</span>
     <button id="pause">Pause</button>
     <button id="widget-btn" aria-label="Widget" hidden><svg><use href="#widget"/></svg><span id="widget-caption">Widget</span></button>
     <button id="settings-btn" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
@@ -31,44 +27,65 @@
 </div></header>
 <div class="shell">
   <div class="intro">
-    <div><h1>Your overview</h1><div id="sub" class="muted"></div></div>
-    <nav id="ranges" aria-label="Date range"><button data-range="today" aria-pressed="true">Today</button><button data-range="yesterday">Yesterday</button><button data-range="week">Last 7 days</button></nav>
+    <div class="overview-heading">
+      <img class="overview-cloud" src="/cloud.png" alt="" width="62" height="52">
+      <div><h1>Overview</h1><div id="sub" class="muted"></div></div>
+    </div>
+    <nav id="ranges" aria-label="Date range"><button data-range="today" aria-pressed="true">Today</button><button data-range="yesterday" aria-pressed="false">Yesterday</button><button data-range="week" aria-pressed="false">Last 7 days</button><button data-range="month" aria-pressed="false">This month</button></nav>
   </div>
   <p id="action-error" role="status" hidden></p>
   <main>
-    <section class="card hero">
-      <div class="orb"></div>
-      <div class="hero-copy">
-        <h2><svg><use href="#monitor"/></svg><span id="kpi-total-label">Screen time</span></h2>
-        <strong id="kpi-total">—</strong>
-        <div id="kpi-total-sub"></div>
-        <button id="breakdown"><svg><use href="#pie"/></svg>App breakdown<svg><use href="#arrow"/></svg></button>
+    <section class="card activity-card" aria-labelledby="kpi-total-label">
+      <div class="metrics">
+        <div>
+          <h2 id="kpi-total-label">Screen time</h2>
+          <strong id="kpi-total">—</strong>
+          <p id="kpi-total-sub" class="muted"></p>
+        </div>
+        <div id="comparison-summary" hidden>
+          <strong id="comparison-change"></strong>
+          <p id="comparison-period" class="muted"></p>
+        </div>
       </div>
-      <div class="hero-wheel">
-        <svg id="hero-donut" viewBox="0 0 200 200" role="img" aria-label="App breakdown wheel"></svg>
-        <img class="mascot" src="/cloud.png" alt="">
+      <button id="activity-open" aria-haspopup="dialog"><svg><use href="#chart"/></svg><span id="activity-text">Activity</span><svg><use href="#arrow"/></svg></button>
+      <div id="activity-slot">
+        <div id="activity-plot">
+          <section class="plot" id="hours-card">
+            <div class="head"><h2 id="hours-title">Hourly activity</h2><span id="peak"></span><button id="show-days" hidden>Days</button></div>
+            <div class="chart-scroll"><div id="hours" class="bars"></div></div>
+          </section>
+          <section class="plot" id="days-card" hidden>
+            <div class="head">
+              <h2>Daily activity</h2>
+              <span id="avg-label"></span>
+              <div id="comparison-legend" hidden><span id="previous-month"></span><span id="current-month"></span></div>
+              <button id="show-hours">Hours</button>
+              <button id="compare" aria-pressed="true" hidden>Compare to last month</button>
+            </div>
+            <div class="chart-scroll"><div id="days" class="bars"></div></div>
+          </section>
+        </div>
       </div>
     </section>
-    <button id="activity-open" aria-haspopup="dialog"><svg><use href="#chart"/></svg><span id="activity-text">Activity</span><small id="activity-caption"></small><svg><use href="#arrow"/></svg></button>
-    <div id="activity-slot">
-    <div id="activity-plot">
-    <section class="card plot" id="hours-card">
-      <div class="head"><h2><svg><use href="#chart"/></svg><span id="hours-title">Hourly activity</span></h2><span id="peak"></span><button id="show-days" hidden>Days <svg><use href="#arrow"/></svg></button></div>
-      <div id="hours" class="bars"></div>
-    </section>
-    <section class="card plot" id="days-card" hidden>
-      <div class="head"><h2><svg><use href="#chart"/></svg>Daily activity</h2><span id="avg-label"></span><button id="show-hours">Hours <svg><use href="#arrow"/></svg></button></div>
-      <div id="days" class="bars"></div>
-    </section>
-    </div>
-    </div>
-    <section class="card ranking" id="apps-card">
-      <div class="head"><h2><svg><use href="#grid"/></svg>Top apps <small id="apps-count"></small></h2><button id="more-apps" aria-haspopup="dialog" hidden>View all</button></div>
-      <ol id="apps" class="list"></ol>
-    </section>
-    <section class="card ranking" id="sites-card">
-      <div class="head"><h2><svg><use href="#globe"/></svg>Top websites <small id="sites-count"></small></h2><button id="more-sites" aria-haspopup="dialog" hidden>View all</button></div>
-      <ol id="sites" class="list"></ol>
+    <section class="card ranking" aria-labelledby="rank-title">
+      <div class="head">
+        <h2 id="rank-title">Most used</h2>
+        <div class="ranking-links">
+          <button id="insights-btn" aria-haspopup="dialog">Insights</button>
+          <button id="breakdown" aria-haspopup="dialog"><svg><use href="#pie"/></svg>App breakdown</button>
+        </div>
+      </div>
+      <div class="rank-controls">
+        <div id="rank-tabs" role="group" aria-label="Activity type">
+          <button id="rank-apps" aria-pressed="true">Apps</button>
+          <button id="rank-sites" aria-pressed="false">Websites</button>
+        </div>
+        <button id="more-ranked" aria-haspopup="dialog" hidden>View all <svg><use href="#arrow"/></svg></button>
+      </div>
+      <table class="rank-table" aria-labelledby="rank-title">
+        <thead><tr><th id="rank-name" scope="col">App</th><th scope="col">Time</th><th id="rank-secondary" scope="col">Share</th></tr></thead>
+        <tbody id="rank-rows"></tbody>
+      </table>
       <p id="est" class="muted small" hidden>* Estimated from window titles</p>
     </section>
   </main>
@@ -93,7 +110,41 @@
 <dialog id="inspect" aria-labelledby="detail-title">
   <button data-close id="back" hidden>← Back</button>
   <div class="head"><h2 id="detail-title">Details</h2><button data-close id="clear" aria-label="Close details">&times;</button></div>
+  <label class="option" id="detail-category" hidden>Category <select id="category-picker"></select></label>
+  <p class="small" id="category-feedback" role="status"></p>
+  <button id="detail-timeline" aria-haspopup="dialog" hidden>Review activity</button>
   <p id="detail-caption"></p><ol id="detail" class="list"></ol>
+</dialog>
+<dialog id="insights" aria-labelledby="insights-title">
+  <div class="head"><h2 id="insights-title">Monthly insights</h2><button data-close aria-label="Close insights">&times;</button></div>
+  <p id="insights-period" class="muted" role="status"></p>
+  <ul id="insight-list" class="insight-list"></ul>
+  <h3 id="calendar-title">Activity calendar</h3>
+  <div id="heatmap" aria-labelledby="calendar-title"></div>
+  <h3>Time by category</h3>
+  <ol id="category-list" class="list"></ol>
+  <button id="recap-btn" aria-haspopup="dialog" hidden>Preview monthly recap</button>
+</dialog>
+<dialog id="recap" aria-labelledby="recap-title">
+  <div class="head"><h2 id="recap-title">Monthly recap</h2><button data-close aria-label="Close recap">&times;</button></div>
+  <p class="small">Check what the image shows before sharing it.</p>
+  <label class="option">Include top website <input type="checkbox" id="recap-site"></label>
+  <canvas id="recap-image" width="840" height="860" role="img" aria-label="Monthly screen-time recap"></canvas>
+  <button class="primary" id="recap-save">Save image</button>
+</dialog>
+<dialog id="timeline" aria-labelledby="timeline-title">
+  <div class="head"><h2 id="timeline-title">Activity timeline</h2><button data-close aria-label="Close activity timeline">&times;</button></div>
+  <label class="option">Day <input type="date" id="timeline-date"></label>
+  <p id="timeline-feedback" class="small" role="status"></p>
+  <ol id="timeline-entries" class="list"></ol>
+  <button id="timeline-more" hidden>Show older activity</button>
+</dialog>
+<dialog id="widget-themes" aria-labelledby="themes-title">
+  <div class="head"><h2 id="themes-title">Widget themes</h2><button data-close aria-label="Close widget themes">&times;</button></div>
+  <p class="muted">Preview a pack, install it, then apply it to your desktop widget.</p>
+  <div id="themes-defaults" role="group" aria-label="Built-in themes"></div>
+  <div id="theme-gallery"></div>
+  <p class="small" id="theme-status" role="status"></p>
 </dialog>
 <dialog id="welcome" aria-labelledby="welcome-title">
   <div class="welcome-art"><img src="/cloud.png" alt=""></div>
@@ -109,11 +160,15 @@
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="head"><h2 id="settings-title">Settings</h2><button data-close id="close-settings" aria-label="Close settings">&times;</button></div>
   <label class="option">Appearance<select id="appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <div class="option"><span>Desktop widget<small>Install and switch between widget themes.</small></span>
+    <button id="theme-gallery-btn" aria-haspopup="dialog">Browse themes</button>
+  </div>
   <label class="option" id="startup-row" hidden>
     <span>Start with Windows<small id="startup-note" role="status"></small></span>
     <input id="startup-toggle" type="checkbox" role="switch">
   </label>
   <form id="preferences" hidden>
+    <label class="option"><span>Widget keyboard shortcut<small>Ctrl+Alt+W shows or hides the widget when the shortcut is available.</small></span><input type="checkbox" role="switch" name="widget_shortcut"></label>
     <label class="option">Save website domains<input type="checkbox" role="switch" name="store_domains"></label>
     <label class="option"><span>Save window titles<small>Can include file names and private messages.</small></span><input type="checkbox" role="switch" name="store_titles"></label>
     <label class="option"><span>Developer mode<small>Show tracking rules, exclusions and diagnostics.</small></span><input id="developer" type="checkbox" role="switch"></label>
@@ -131,10 +186,25 @@
     </fieldset>
     <button class="primary" id="save-settings">Save settings</button>
   </form>
+  <details id="companion-settings"><summary>Android companion</summary>
+    <p class="small">See your PC screen time on your phone. Shares totals and up to three app names. Both devices need the same Wi-Fi for live updates.</p>
+    <label id="companion-network" class="option" hidden>PC network address<select id="companion-host"></select></label>
+    <div class="actions">
+      <button id="companion-start" hidden>Start sharing</button>
+      <button id="companion-stop" hidden>Stop sharing</button>
+      <button id="companion-pair" hidden>Download pairing file</button>
+      <button id="companion-snapshot">Export snapshot</button>
+    </div>
+    <small id="companion-status" role="status"></small>
+  </details>
   <details id="manage"><summary>Manage my data</summary>
     <small>Exports include all saved sessions and titles. Keep them private.</small>
     <div class="actions"><button id="csv">Export CSV</button><button id="json">Export JSON</button></div>
+    <div class="actions"><button id="backup-download">Back up history</button><button id="backup-restore">Restore backup</button></div>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
     <div class="actions"><label>Before <input type="date" id="cutoff"></label><button class="danger" id="prune">Delete older</button><button class="danger" id="erase">Delete all</button></div>
+    <div class="actions"><button id="review-history" aria-haspopup="dialog">Review activity</button></div>
+    <div class="actions"><label>From <input type="date" id="delete-from"></label><label>Through <input type="date" id="delete-through"></label><button class="danger" id="delete-range">Delete range</button></div>
   </details>
   <div class="option"><span>Quit Wellbeing<small>Stops tracking and closes the widget until you reopen the app.</small></span>
     <button class="danger" id="quit-app">Quit</button>

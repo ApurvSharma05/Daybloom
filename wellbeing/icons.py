@@ -11,7 +11,16 @@ shell = c.WinDLL("shell32")
 user = c.WinDLL("user32")
 gdi = c.WinDLL("gdi32")
 handle = w.HANDLE
+
+
+class _ShellFileInfo(c.Structure):
+    _fields_ = [("icon", handle), ("index", c.c_int), ("attributes", w.DWORD),
+                ("display_name", w.WCHAR * 260), ("type_name", w.WCHAR * 80)]
+
+
 shell.ExtractIconExW.argtypes = [w.LPCWSTR, c.c_int, c.POINTER(handle), c.c_void_p, w.UINT]
+shell.SHGetFileInfoW.argtypes = [w.LPCWSTR, w.DWORD, c.POINTER(_ShellFileInfo), w.UINT, w.UINT]
+shell.SHGetFileInfoW.restype = c.c_size_t
 user.DestroyIcon.argtypes = [handle]
 user.DrawIconEx.argtypes = [handle, c.c_int, c.c_int, handle, c.c_int, c.c_int, w.UINT, handle, w.UINT]
 gdi.CreateCompatibleDC.argtypes = [handle]
@@ -31,7 +40,10 @@ def app_icon(path):
     dc = bitmap = old = None
     try:
         if not shell.ExtractIconExW(path, 0, c.byref(icon), None, 1) or not icon:
-            return None
+            info = _ShellFileInfo()
+            if not shell.SHGetFileInfoW(path, 0, c.byref(info), c.sizeof(info), 0x100) or not info.icon:
+                return None
+            icon = info.icon
         dc = gdi.CreateCompatibleDC(None)
         if not dc:
             return None

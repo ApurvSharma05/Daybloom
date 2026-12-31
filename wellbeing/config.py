@@ -7,6 +7,8 @@ from contextlib import contextmanager
 import threading
 from pathlib import Path
 
+from . import widget_themes
+
 DATA_DIR = Path(os.environ.get("WELLBEING_DATA")
                 or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Wellbeing")
 DB_PATH = DATA_DIR / "activity.db"
@@ -23,6 +25,7 @@ DEFAULTS = {
     "store_titles": False,
     "store_domains": True,
     "estimate_sites": False,
+    "widget_shortcut": False,
     "ignored_apps": [],
     "ignored_domains": [],
     "retention_days": 0,
@@ -38,7 +41,7 @@ DEFAULTS = {
 
 
 
-FLAGS = {"store_titles", "store_domains", "estimate_sites"}
+FLAGS = {"store_titles", "store_domains", "estimate_sites", "widget_shortcut"}
 LIMITS = {"idle_minutes": 120, "passive_cap_minutes": 1440, "retention_days": 36500}
 LISTS = {"ignored_apps", "ignored_domains"}
 EDITABLE = FLAGS | LIMITS.keys() | LISTS
@@ -85,7 +88,9 @@ def _check_local(cfg):
     opacity = cfg["widget_opacity"]
     if type(opacity) not in (int, float) or not .75 <= opacity <= 1:
         raise ValueError("widget_opacity")
-    if cfg["widget_theme"] not in ("dark", "light", "system"):
+    theme = cfg["widget_theme"]
+    if not widget_themes.valid_id(theme) or (theme not in widget_themes.BUILT_IN
+                                            and widget_themes.read(widget_themes.CATALOG, theme) is None):
         raise ValueError("widget_theme")
 
 

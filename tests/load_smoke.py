@@ -36,13 +36,17 @@ def main():
                     conn.request("POST", "/api/export", b'{"format":"csv"}', {
                         "Origin": f"http://127.0.0.1:{server.server_port}", "X-Wellbeing": "1"})
                 else:
-                    conn.request("GET", "/api/summary?range=" + ("week" if i%2 else "today"))
+                    name = ("today", "week", "month")[i % 3]
+                    conn.request("GET", "/api/summary?range=" + name)
                 response = conn.getresponse()
                 assert response.status == 200, response.status
                 if i == 0:
                     assert sum(block.count(b"\n") for block in iter(lambda: response.read(65536), b"")) == 100001
                 else:
-                    assert json.load(response)["total"] > 0
+                    data = json.load(response)
+                    assert data["range"] == name and data["total"] > 0
+                    if name == "month":
+                        assert data["comparison"]["days"]
             return time.perf_counter()-started
         try:
             with ThreadPoolExecutor(max_workers=4) as pool:

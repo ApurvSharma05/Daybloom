@@ -1,0 +1,16 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "description": "Ink blue with cool highlights for dim rooms.",
+  "surface": "#182034",
+  "ink": "#f1f5ff",
+  "muted": "#b5c4e2",
+  "accent": "#b9a7f3",
+  "border": "#374968",
+  "hover": "#293957",
+  "hero": ["#253554", "#303f63", "#394569"],
+  "opacity": 1.0,
+  "glass": false
+}

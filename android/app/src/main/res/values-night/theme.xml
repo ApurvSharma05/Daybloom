@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#1B191D</color>
+    <color name="surface">#242126</color>
+    <color name="ink">#F4EFF6</color>
+    <color name="muted">#BFB4C5</color>
+    <color name="line">#413943</color>
+    <color name="accent">#D2B5F6</color>
+    <color name="soft">#302936</color>
+    <color name="on_accent">#271A39</color>
+    <style name="WellbeingTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

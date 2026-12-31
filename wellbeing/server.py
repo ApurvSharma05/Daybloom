@@ -5,22 +5,25 @@ import sqlite3
 import threading
 import time
 from contextlib import closing
-from datetime import date, datetime
-from . import config, logos, __version__
+from datetime import date, datetime, timedelta
+from . import config, logos, widget_themes, __version__
+from .categories import CATEGORIES
 from .classify import BROWSERS
+from .companion import Companion, snapshot
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from .storage import summary
+from .storage import MAX_BACKUP_BYTES, summary
 
 WEB = Path(__file__).parent / "web"
 FILES = {"/cloud.png": ("cloud.png", "image/png"), "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/app.css": ("app.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
 
 
-def make_server(port, store, tracker, reports, widget=None):
+def make_server(port, store, tracker, reports, widget=None, companion_path=None):
     export_slot = threading.Lock()
+    companion = Companion(store, companion_path)
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -96,7 +99,7 @@ def make_server(port, store, tracker, reports, widget=None):
                 return self._json(values)
             if url.path == "/api/extension/summary":
                 browser = parse_qs(url.query).get("browser", [""])[0].casefold()
-                if browser not in BROWSERS or browser == "firefox.exe":
+                if browser not in BROWSERS:
                     browser = None
                 with tracker.state_lock:
                     store_domains = bool(tracker.cfg.get("store_domains", True))
@@ -146,9 +149,10 @@ def make_server(port, store, tracker, reports, widget=None):
                 return self._json(ext_data)
             if url.path == "/api/summary":
                 name = parse_qs(url.query).get("range", ["today"])[0]
-                if name not in ("today", "yesterday", "week"):
+                if name not in ("today", "yesterday", "week", "month"):
                     name = "today"
                 data = summary(store, name)
+                data["category_options"] = CATEGORIES
                 with tracker.state_lock:
                     data.update(version=__version__, status=tracker.status, paused=tracker.paused,
                                 extension_connected=bool(reports.recent()), site_source=tracker.site_source,
@@ -172,7 +176,7 @@ def make_server(port, store, tracker, reports, widget=None):
                 return False
             origin = self.headers.get("Origin", "")
             own = f"http://{self.headers.get('Host')}"
-            extension = re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
+            extension = re.fullmatch(r"chrome-extension://[a-p]{32}|moz-extension://[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", origin)
             if (self.headers.get_all("X-Wellbeing") != ["1"]
                     or len(self.headers.get_all("Origin", [])) != 1):
                 return False
@@ -191,7 +195,7 @@ def make_server(port, store, tracker, reports, widget=None):
                 if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) != 1:
                     return self._send(400)
                 length = int(self.headers["Content-Length"])
-                limit = {"/api/settings": 65536, "/api/favicon": 24576}.get(self.path, 10000)
+                limit = {"/api/settings": 65536, "/api/favicon": 24576, "/api/backup": MAX_BACKUP_BYTES}.get(self.path, 10000)
                 if not 0 <= length <= limit:
                     return self._send(413)
                 raw = self.rfile.read(length)
@@ -243,7 +247,7 @@ def make_server(port, store, tracker, reports, widget=None):
                     if type(is_test) is not bool:
                         return self._send(400)
                     browser = body.get("browser", "")
-                    if browser != "" and (browser not in BROWSERS or browser == "firefox.exe"):
+                    if browser != "" and browser not in BROWSERS:
                         return self._send(400)
                     title, domain = body["title"], body["domain"]
                     if not isinstance(title, str) or not isinstance(domain, str) or len(domain) > 253 or len(title) > 2048:
@@ -274,6 +278,104 @@ def make_server(port, store, tracker, reports, widget=None):
                     if kind not in ("csv", "json"):
                         return self._send(400)
                     return self._export(kind)
+                if self.path == "/api/companion":
+                    if body == {"action": "status"}:
+                        return self._json(companion.status())
+                    if body == {"action": "stop"}:
+                        companion.stop()
+                        return self._json(companion.status())
+                    if body == {"action": "snapshot"}:
+                        return self._json(snapshot(store))
+                    if body == {"action": "pairing"}:
+                        return self._json(companion.pairing())
+                    if body.keys() == {"action", "host"} and body["action"] == "start":
+                        companion.start(body["host"])
+                        return self._json(companion.status())
+                    return self._send(400)
+                if self.path == "/api/widget-themes":
+                    action = body["action"]
+                    root = config.DATA_DIR
+                    if action != "list":
+                        key = body["id"]
+                        if not widget_themes.valid_id(key):
+                            return self._send(400)
+                        pack = widget_themes.installed(root, key)
+                        if action in ("download", "install"):
+                            pack = pack or widget_themes.read(widget_themes.CATALOG, key)
+                            if pack is None:
+                                return self._send(404)
+                            if action == "download":
+                                return self._json(pack)
+                            widget_themes.install(root, pack)
+                        elif action == "apply" and (pack is not None or key in widget_themes.BUILT_IN):
+                            opacity = pack["opacity"] if pack else .94
+                            if widget is not None and hasattr(widget, "set_theme"):
+                                widget.set_theme(key, opacity)
+                            else:
+                                config.update(tracker.cfg, widget_theme=key, widget_opacity=opacity)
+                        else:
+                            return self._send(400)
+                    return self._json({"selected": tracker.cfg.get("widget_theme", "system"),
+                                       "built_in": widget_themes.BUILT_IN, "packs": widget_themes.gallery(root)})
+                if self.path == "/api/category":
+                    kind, name, category = body["kind"], body["name"], body["category"]
+                    if (kind not in ("app", "site") or not isinstance(name, str) or not 1 <= len(name) <= 2048
+                            or (category is not None and category not in CATEGORIES)):
+                        return self._send(400)
+                    store.set_category(kind, name, category)
+                    return self._json({"saved": True})
+                if self.path == "/api/history":
+                    action = body["action"]
+                    if action == "timeline":
+                        day, offset = date.fromisoformat(body["day"]), body.get("offset", 0)
+                        if type(offset) is not int or not 0 <= offset <= 100000:
+                            return self._send(400)
+                        lo = datetime.combine(day, datetime.min.time()).timestamp()
+                        hi = datetime.combine(day + timedelta(days=1), datetime.min.time()).timestamp()
+                        rows, more = store.timeline(lo, hi, offset)
+                        with tracker.state_lock:
+                            domains = tracker.cfg.get("store_domains", True)
+                        return self._json({"more": more, "sessions": [
+                            {"id": row_id, "started": started, "start": start, "end": end, "app": app,
+                             "site": site if domains and not estimated else ""}
+                            for row_id, started, start, end, app, site, estimated in rows]})
+                    if body.get("confirm") != "DELETE":
+                        return self._send(400)
+                    with tracker.state_lock:
+                        if action == "delete-session" and type(body.get("id")) is int and body["id"] > 0:
+                            if type(body.get("started")) not in (int, float):
+                                return self._send(400)
+                            if not store.delete_session(body["id"], body["started"]):
+                                return self._send(404)
+                        elif action == "delete-range":
+                            first, last = date.fromisoformat(body["first"]), date.fromisoformat(body["last"])
+                            if not first <= last <= datetime.fromtimestamp(tracker.clock()).date():
+                                return self._send(400)
+                            lo = datetime.combine(first, datetime.min.time()).timestamp()
+                            hi = datetime.combine(last + timedelta(days=1), datetime.min.time()).timestamp()
+                            store.delete_between(lo, hi)
+                        else:
+                            return self._send(400)
+                        tracker.pending_icons.clear()
+                        tracker.icon_attempts.clear()
+                        tracker.reports.clear()
+                        tracker._stop("paused" if tracker.paused else "starting")
+                    return self._json({"deleted": True})
+                if self.path == "/api/backup":
+                    if body == {"action": "export"}:
+                        backup = json.dumps(store.backup(), ensure_ascii=False, separators=(",", ":")).encode()
+                        if len(backup) + 128 > MAX_BACKUP_BYTES:
+                            return self._send(413)
+                        return self._send(200, backup)
+                    if body.get("action") == "restore" and body.get("confirm") == "REPLACE":
+                        with tracker.state_lock:
+                            store.restore_backup(body["backup"])
+                            tracker.pending_icons.clear()
+                            tracker.icon_attempts.clear()
+                            tracker.reports.clear()
+                            tracker._stop("paused" if tracker.paused else "starting")
+                        return self._json({"restored": True})
+                    return self._send(400)
                 if self.path == "/api/delete":
                     if body.get("confirm") != "DELETE":
                         return self._send(400)
@@ -299,4 +401,10 @@ def make_server(port, store, tracker, reports, widget=None):
         allow_reuse_address = False  # so a second copy cannot share the port on Windows
         daemon_threads = False
 
-    return Server(("127.0.0.1", port), Handler)
+        def server_close(self):
+            super().server_close()
+            companion.close()
+
+    server = Server(("127.0.0.1", port), Handler)
+    companion.watch()
+    return server

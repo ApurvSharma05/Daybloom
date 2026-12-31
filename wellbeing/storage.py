@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import math
 import sqlite3
 import threading
 from collections import defaultdict
@@ -10,8 +11,10 @@ from pathlib import Path
 from datetime import datetime, time, timedelta
 
 from . import config, logos
+from .categories import CATEGORIES, category_for, session_category
 
 ICON_BUDGET = 20 * 1024 * 1024
+MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 
 class Store:
@@ -30,7 +33,20 @@ class Store:
             "CREATE TABLE IF NOT EXISTS icons("
             "kind TEXT NOT NULL, name TEXT NOT NULL, png BLOB NOT NULL, "
             "UNIQUE(kind, name))")
+        self.db.execute("CREATE TABLE IF NOT EXISTS categories (kind TEXT, name TEXT, category TEXT NOT NULL, "
+                        "PRIMARY KEY(kind, name))")
         self.db.commit()
+
+    def category_overrides(self):
+        with self.reader() as db:
+            return {(kind, name): category for kind, name, category in db.execute("SELECT kind,name,category FROM categories")}
+
+    def set_category(self, kind, name, category):
+        with self.lock, self.db:
+            if category is None:
+                self.db.execute("DELETE FROM categories WHERE kind=? AND name=?", (kind, name))
+            else:
+                self.db.execute("INSERT OR REPLACE INTO categories VALUES(?,?,?)", (kind, name, category))
 
     def save_icon(self, kind, name, png):
         # Only called from the tracking tick after saving the corresponding session.
@@ -155,6 +171,71 @@ class Store:
             self.db.execute("DELETE FROM sessions WHERE end<=?", (cutoff,))
             self.db.execute("UPDATE sessions SET start=? WHERE start<?", (cutoff, cutoff))
             self._remove_orphans()
+            self._remove_unused_categories()
+
+    def _remove_unused_categories(self):
+        self.db.execute("DELETE FROM categories WHERE kind='app' AND name NOT IN (SELECT app FROM sessions)")
+        self.db.execute("DELETE FROM categories WHERE kind='site' AND name NOT IN (SELECT site FROM sessions)")
+
+    def timeline(self, start, end, offset, limit=50):
+        with self.reader() as db:
+            rows = db.execute("SELECT id, start, max(start,?), min(end,?), app, site, estimated FROM sessions "
+                              "WHERE end>? AND start<? AND end>start ORDER BY start DESC,id DESC LIMIT ? OFFSET ?",
+                              (start, end, start, end, limit + 1, offset)).fetchall()
+        return rows[:limit], len(rows) > limit
+
+    def delete_session(self, row_id, started):
+        with self.lock, self.db:
+            deleted = self.db.execute("DELETE FROM sessions WHERE id=? AND start=?", (row_id, started)).rowcount
+            if deleted:
+                self._remove_orphans()
+                self._remove_unused_categories()
+            return bool(deleted)
+
+    def delete_between(self, lo, hi):
+        with self.lock, self.db:
+            # For a session spanning both bounds, save its later portion before trimming the original.
+            self.db.execute("INSERT INTO sessions(start,end,app,title,site,estimated) "
+                            "SELECT ?,end,app,title,site,estimated FROM sessions WHERE start<? AND end>?", (hi, lo, hi))
+            self.db.execute("DELETE FROM sessions WHERE start>=? AND start<? AND end<=?", (lo, hi, hi))
+            self.db.execute("UPDATE sessions SET end=? WHERE start<? AND end>?", (lo, lo, lo))
+            self.db.execute("UPDATE sessions SET start=? WHERE start>=? AND start<? AND end>?", (hi, lo, hi, hi))
+            self._remove_orphans()
+            self._remove_unused_categories()
+
+    def backup(self):
+        with self.reader() as db, db:
+            db.execute("BEGIN")
+            sessions = db.execute("SELECT start,end,app,title,site,estimated FROM sessions ORDER BY start,id").fetchall()
+            categories = db.execute("SELECT kind,name,category FROM categories ORDER BY kind,name").fetchall()
+        return {"type": "wellbeing-history-backup", "version": 1, "sessions": sessions, "categories": categories}
+
+    def restore_backup(self, backup):
+        if not isinstance(backup, dict) or backup.get("type") != "wellbeing-history-backup" or backup.get("version") != 1:
+            raise ValueError("Unrecognized backup")
+        sessions, categories = backup["sessions"], backup["categories"]
+        if not isinstance(sessions, list) or not isinstance(categories, list):
+            raise ValueError("Invalid backup rows")
+        upper = (datetime.now() + timedelta(days=1)).timestamp()
+        for row in sessions:
+            if not isinstance(row, list) or len(row) != 6:
+                raise ValueError("Invalid activity record")
+            start, end, app, title, site, estimated = row
+            if (any(type(number) not in (int, float) or not math.isfinite(number) for number in (start, end))
+                    or not 0 <= start <= end <= upper or type(estimated) is not int or estimated not in (0, 1)
+                    or any(not isinstance(value, str) or len(value) > 2048 for value in (app, title, site))
+                    or not app.strip()):
+                raise ValueError("Invalid activity record")
+        for row in categories:
+            if (not isinstance(row, list) or len(row) != 3 or row[0] not in ("app", "site")
+                    or not isinstance(row[1], str) or not 1 <= len(row[1]) <= 2048 or row[2] not in CATEGORIES):
+                raise ValueError("Invalid category record")
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM sessions")
+            self.db.execute("DELETE FROM categories")
+            self.db.execute("DELETE FROM icons")
+            self.db.executemany("INSERT INTO sessions(start,end,app,title,site,estimated) VALUES(?,?,?,?,?,?)", sessions)
+            self.db.executemany("INSERT INTO categories VALUES(?,?,?)", categories)
 
     @contextmanager
     def reader(self):
@@ -216,6 +297,9 @@ def range_days(name, today):
         return [today - timedelta(days=1)]
     if name == "week":
         return [today - timedelta(days=i) for i in range(6, -1, -1)]
+    if name == "month":
+        first = today.replace(day=1)
+        return [first + timedelta(days=i) for i in range(today.day)]
     return [today]
 
 
@@ -231,7 +315,44 @@ def _top(totals, limit=None):
 def summary(store, name, now=None):
     now = now or datetime.now()
     days = range_days(name, now.date())
-    lo, hi = _midnight(days[0]), _midnight(days[-1] + timedelta(days=1))
+    first = days[0]
+    overrides = store.category_overrides()
+    if name not in ("week", "month"):
+        end = _midnight(days[-1] + timedelta(days=1))
+        return _summarize(store.between(_midnight(first), end), name, days, end, overrides)
+
+    previous_first = (first - timedelta(days=1)).replace(day=1) if name == "month" else first - timedelta(days=7)
+    matched_count = min(len(days), (first - previous_first).days)
+    previous_days = [previous_first + timedelta(days=i) for i in range(matched_count)]
+    end = now.timestamp()
+    rows = store.between(_midnight(previous_first), end)
+    result = _summarize(rows, name, days, end, overrides)
+
+    # Pair calendar days through the same local time and omit unmatched days from deltas.
+    if matched_count == len(days):
+        previous_end = datetime.combine(previous_days[-1], now.time()).timestamp()
+        matched = result
+    else:
+        previous_end = _midnight(first)
+        matched = _summarize(rows, name, days[:matched_count], _midnight(days[matched_count]))
+    previous = _summarize(rows, name, previous_days, previous_end)
+    result["comparison"] = {
+        "from": previous["from"], "to": previous["to"], "current_to": matched["to"],
+        "total": previous["total"], "current_total": matched["total"],
+        "days": [{"date": d["date"], "seconds": d["seconds"]} for d in previous["days"]],
+    }
+    if previous["total"]:
+        for key in ("apps", "sites"):
+            current_seconds = {item["name"]: item["seconds"] for item in matched[key]}
+            previous_seconds = {item["name"]: item["seconds"] for item in previous[key]}
+            for item in result[key]:
+                label = item["name"]
+                item["change_seconds"] = current_seconds.get(label, 0) - previous_seconds.get(label, 0)
+    return result
+
+
+def _summarize(rows, name, days, hi, overrides=None):
+    lo = _midnight(days[0])
 
     apps, sites = defaultdict(float), defaultdict(float)
     app_titles = defaultdict(lambda: defaultdict(float))
@@ -241,13 +362,20 @@ def summary(store, name, now=None):
     site_hours = defaultdict(lambda: [0] * 24)
     per_day = {d.isoformat(): 0.0 for d in days}
     per_day_apps = {d.isoformat(): defaultdict(float) for d in days}
+    category_totals = defaultdict(float)
+    category_cache = {}
 
-    for start, end, app, title, site, est in store.between(lo, hi):
+    for start, end, app, title, site, est in rows:
         t, end = max(start, lo), min(end, hi)
         if end <= t:
             continue
         seconds = end - t
         apps[app] += seconds
+        if overrides is not None:
+            key = (app, site, est)
+            if key not in category_cache:
+                category_cache[key] = session_category(app, site, est, overrides)
+            category_totals[category_cache[key]] += seconds
         if title:
             app_titles[app][title] += seconds
         if site:
@@ -271,7 +399,7 @@ def summary(store, name, now=None):
             per_day_apps[day_key][app] += piece
             t += piece
 
-    return {
+    result = {
         "range": name,
         "from": days[0].isoformat(),
         "to": days[-1].isoformat(),
@@ -284,3 +412,10 @@ def summary(store, name, now=None):
         "days": [{"date": d, "seconds": s, "apps": _top(per_day_apps[d], 15)}
                  for d, s in per_day.items()],
     }
+    if overrides is not None:
+        result["categories"] = _top(category_totals)
+        for kind in ("app", "site"):
+            for item in result[kind + "s"]:
+                item["category"] = category_for(kind, item["name"], overrides) or "Other"
+                item["category_overridden"] = (kind, item["name"]) in overrides
+    return result

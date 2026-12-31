@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 *.db*
 config.json
+companion.json
+wellbeing-pairing.json
 *.log
 *.tmp
 dist/

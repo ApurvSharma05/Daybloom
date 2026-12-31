@@ -84,7 +84,7 @@ def classify(exe, title, description, reports):
     if exe.lower() not in BROWSERS:
         return app, title, "", False, False
     page = _SUFFIX.sub("", title)
-    tab = None if exe.lower() == "firefox.exe" else reports.match(page, exe.lower())
+    tab = reports.match(page, exe.lower())
     if _PRIVATE.search(title) or (tab and tab[2]):
         return app, "", "Private browsing", False, bool(tab and tab[1])
     if tab:

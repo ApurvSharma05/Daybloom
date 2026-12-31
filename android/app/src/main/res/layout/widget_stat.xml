@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="58dp" android:layout_weight="1"
+    android:gravity="center" android:orientation="vertical">
+    <TextView android:id="@+id/app_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:includeFontPadding="false" android:textSize="11sp"
+        android:ellipsize="end" android:maxLines="1" />
+    <TextView android:id="@+id/app_duration" android:layout_width="match_parent" android:layout_height="23dp"
+        android:gravity="center" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+        android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+        android:autoSizeMaxTextSize="19sp" android:autoSizeStepGranularity="1sp" />
+    <ImageView android:id="@+id/app_bar" android:layout_width="match_parent" android:layout_height="4dp"
+        android:layout_marginTop="3dp" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</LinearLayout>

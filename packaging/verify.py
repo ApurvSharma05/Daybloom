@@ -13,6 +13,9 @@ payload = Path("build/runtime.zip")
 assert payload.read_bytes() in exe.read_bytes()
 with ZipFile(f"dist/Wellbeing-{version}-Windows-x64.zip") as release:
     assert release.testzip() is None and release.read(exe.name) == exe.read_bytes()
+    for asset in (Path("README.md"), *Path("docs/images").glob("*")):
+        if asset.is_file():
+            assert release.read(asset.as_posix()) == asset.read_bytes(), f"Missing or stale: {asset}"
     expected_ext = {p.as_posix(): p.read_bytes() for p in Path("extension").rglob("*") if p.is_file()}
     for rel, content in expected_ext.items():
         assert release.read(rel) == content, f"Missing/stale in release ZIP: {rel}"

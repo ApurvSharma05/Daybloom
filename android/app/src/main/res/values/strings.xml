@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wellbeing for PC</string>
+    <string name="widget_description">Total PC screen time and top apps where space allows. Tap for details and sync time.</string>
+    <string name="widget_connect">Tap to connect your PC</string>
+    <string name="widget_connect_short">Connect</string>
+    <string name="widget_total">Total screen time</string>
+</resources>

@@ -7,11 +7,9 @@ Digital Wellbeing 1.7.0   |   Windows x64
    Keep any activity.db-wal and activity.db-shm files with the database.
 3. Run Wellbeing-1.7.0.exe normally. The dashboard opens at http://127.0.0.1:8765.
    This build is unsigned. If Windows blocks it, keep security controls enabled.
-4. Check Start with Windows in Settings. The welcome screen shows sign-in
-   registration on first use in this browser. Existing opt-outs are
-   respected. Use the tray menu to change Start with Windows or show the widget.
-   A registered entry does not prove that Windows allows startup. Check after
-   your next sign-in. Sign-in should not open a browser.
+4. To launch Wellbeing at sign-in, enable Start with Windows in Settings or
+   the tray menu. Check the tray after your next sign-in. To use Ctrl+Alt+W
+   to show or hide the widget, enable Widget keyboard shortcut in Settings.
 5. Optional website tracking: use the browser's extensions page to reload the
    original updated extension folder or load this unpacked extension folder.
    Keep just one copy enabled. Use version 1.7.0 for both components.
@@ -30,4 +28,7 @@ Windows off and on from that copy. Keep your data folder in place.
 
 Troubleshooting: check wellbeing.log, startup.log or launcher.log in the data
 folder. If config.json is invalid, restore a verified copy before restarting.
-No cloud login, remote service, or app limits are used.
+To see PC screen time on Android, open Settings > Android companion. Live sharing
+is optional and requires both devices on the same private Wi-Fi. Pair once and
+Wellbeing resumes sharing on launch or after sleep when the same PC address is
+available. Stop sharing revokes the pairing.
