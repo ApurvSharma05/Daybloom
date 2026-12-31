@@ -90,7 +90,7 @@ const HERO_PALETTE = {1:"#5d3fd3", 2:"#149e8d", 3:"#f07442", 4:"#df539b", 5:"#3b
 function heroColor(name) { return slots.has(name) ? HERO_PALETTE[slots.get(name)] : "#6e638e"; }
 function heroDefaultSub() {
   return range === "week" ? fmt(data.total / 7) + " daily average" :
-    data.apps.length ? data.apps.length + (data.apps.length === 1 ? " app today" : " apps today") : "No activity yet";
+    data.apps.length ? data.apps.length + (data.apps.length === 1 ? " app " : " apps ") + (range === "today" ? "today" : "yesterday") : "No activity yet";
 }
 function heroWheel() {
   const svg = $("hero-donut");
@@ -307,7 +307,47 @@ function stackedColumns(id, items, showAvgLine) {
   container.replaceChildren(...lines, ...nodes);
 }
 
+const startupNotes = {
+  registered: "Registered for sign-in. Windows should start Wellbeing quietly each time you sign in.",
+  other: "Windows startup points to another copy. Switch off and back on to use this one.",
+  off: "No startup entry detected. Open Wellbeing manually or enable Start with Windows in Settings."
+};
+const welcome = $("welcome"), startupToggle = $("startup-toggle");
+let startupBusy = false;
+welcome.onclose = () => localStorage.setItem("wellbeing-welcome", "seen");
+$("welcome-go").onclick = () => welcome.close();
+$("welcome-options").onclick = () => {
+  welcome.close();
+  $("settings-btn").click();
+};
+function showStartup(state) {
+  if (startupBusy || !Object.hasOwn(startupNotes, state)) return;
+  $("startup-row").hidden = false;
+  startupToggle.checked = state !== "off";
+  $("startup-note").textContent = startupNotes[state];
+  $("welcome-start").textContent = startupNotes[state];
+  if (!localStorage.getItem("wellbeing-welcome") && !document.querySelector("dialog[open]")) {
+    welcome.showModal();
+  }
+}
+startupToggle.onchange = async () => {
+  startupBusy = startupToggle.disabled = true;
+  feedback("");
+  try {
+    const result = await localPost("startup", {enabled: startupToggle.checked});
+    const saved = await result.json();
+    if (data) data.startup = saved.startup;
+  } catch {
+    feedback("Could not change Windows startup. Check the tray menu and try again.");
+  } finally {
+    startupBusy = startupToggle.disabled = false;
+    showStartup(data?.startup);
+    await load();
+  }
+};
+
 function render() {
+  showStartup(data?.startup);
   const startup = {registered: "Registered for sign-in", other: "Startup points to another copy", off: "Startup off or unavailable"};
   $("installation").textContent = ["Version " + data.version, startup[data.startup]].filter(Boolean).join(" \u00b7 ");
   assignColors();
@@ -364,6 +404,11 @@ function render() {
       const badge = el("span", {className:"badge",textContent:Array.from(item.name.trim())[0]?.toUpperCase() || "?"});
       badge.style.setProperty("--badge", hue);
       badge.setAttribute("aria-hidden", "true");
+      if (app && item.icon?.startsWith("data:image/png;base64,")) {
+        const image = el("img", {alt: "", width: 25, height: 25});
+        image.onload = () => badge.replaceChildren(image);
+        image.src = item.icon;
+      }
       button.prepend(badge);
       return li;
     }), app ? "Your most-used apps will appear here." :

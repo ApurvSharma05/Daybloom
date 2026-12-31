@@ -79,9 +79,24 @@
   <div class="head"><h2 id="detail-title">Details</h2><button data-close id="clear" aria-label="Close details">&times;</button></div>
   <p id="detail-caption"></p><ol id="detail" class="list"></ol>
 </dialog>
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <div class="welcome-art"><img src="/cloud.png" alt=""></div>
+  <h2 id="welcome-title">Welcome to Wellbeing</h2>
+  <p id="welcome-start"></p>
+  <p class="muted">Close this tab anytime. Use the Windows tray icon to pause tracking or quit.</p>
+  <p class="muted">Your history stays on this PC. For website details, load the optional browser extension.</p>
+  <div class="actions">
+    <button id="welcome-options">Settings</button>
+    <button class="primary" id="welcome-go">Get started</button>
+  </div>
+</dialog>
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="head"><h2 id="settings-title">Settings</h2><button data-close id="close-settings" aria-label="Close settings">&times;</button></div>
   <label class="option">Appearance<select id="appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="option" id="startup-row" hidden>
+    <span>Start with Windows<small id="startup-note" role="status"></small></span>
+    <input id="startup-toggle" type="checkbox" role="switch">
+  </label>
   <form id="preferences" hidden>
     <label class="option">Save website domains<input type="checkbox" role="switch" name="store_domains"></label>
     <label class="option"><span>Save window titles<small>Can include file names and private messages.</small></span><input type="checkbox" role="switch" name="store_titles"></label>

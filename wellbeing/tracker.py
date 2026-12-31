@@ -13,6 +13,7 @@ log = logging.getLogger(__name__)
 class Tracker:
     def __init__(self, store, system, reports, cfg, clock=time.time):
         self.store, self.system, self.reports, self.cfg = store, system, reports, cfg
+        self.icons = {}
         self.clock = clock
         self.paused = False
         self.status = "starting"
@@ -64,7 +65,7 @@ class Tracker:
         exe = window[0].casefold()
         if exe in self.cfg.get("ignored_apps", ()):
             return self._stop("excluded")
-        app, title, site, estimated, audible = classify(*window, self.reports)
+        app, title, site, estimated, audible = classify(*window[:3], self.reports)
         source = "none"
         if exe in BROWSERS:
             report = self.reports.recent(exe)
@@ -111,6 +112,11 @@ class Tracker:
             self.current = (key, self.store.add(start, now, *key))
             if self.first_row is None:
                 self.first_row = self.current[1]
+        if len(window) > 3 and app not in self.icons:
+            from .icons import app_icon
+            if len(self.icons) >= 128:
+                self.icons.pop(next(iter(self.icons)))
+            self.icons[app] = app_icon(window[3])
         self.site_source = source
         self.current_app = app
         self.current_site = site

@@ -176,3 +176,21 @@ main:not(.expanded) .ranking{align-self:stretch}
   .hero:hover .mascot{transform:rotate(4deg) scale(1.04)}
   .mascot{transition:transform .32s ease}
 }
+
+#welcome{width:min(420px,94vw)}
+.welcome-art{display:grid;place-items:center;border-radius:18px;background:radial-gradient(circle at 50% 120%,#efeaff 32%,#d6caff 32.5% 52%,transparent 52.5%),linear-gradient(120deg,#e1dbff,#ad92ff)}
+.welcome-art img{height:126px;max-width:100%;object-fit:contain}
+#welcome h2{margin:18px 0 8px}
+#welcome p{margin:10px 0;font-size:14px}
+#welcome .actions{margin-top:20px;justify-content:space-between;flex-wrap:wrap}
+#welcome-options{background:var(--soft);color:var(--ink);padding:10px 16px}
+#startup-toggle{flex-shrink:0}
+#peak:not(:empty),#avg-label:not(:empty){background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);border-radius:99px;padding:4px 9px;font-weight:600}
+body{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 55%) no-repeat,var(--page)}
+@media(prefers-reduced-motion:no-preference){
+ .ranking button.row .badge{transition:transform .18s ease}
+ .ranking button.row:is(:hover,:focus-visible) .badge{transform:scale(1.06) rotate(-4deg)}
+}
+#welcome .actions button{margin:0;width:auto;flex:1;min-width:105px;padding:11px 8px}
+#welcome #welcome-go{background:#6544cc;color:white;border-color:transparent}
+#welcome #welcome-go:hover{background:#5132af}

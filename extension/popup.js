@@ -38,9 +38,9 @@ function fmtAge(ms) {
 
 function extVersion() {
   try {
-    return chrome.runtime.getManifest?.().version || "1.5.0";
+    return chrome.runtime.getManifest?.().version || "1.6.0";
   } catch {
-    return "1.5.0";
+    return "1.6.0";
   }
 }
 

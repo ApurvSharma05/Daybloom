@@ -124,6 +124,17 @@ def main():
         command = winapi.autostart_command_value()
         return "registered" if command == autostart_command() else ("other" if command else "off")
 
+    startup_lock = threading.Lock()
+
+    def set_startup(enabled=None):
+        with startup_lock:
+            if enabled is None:
+                enabled = not winapi.autostart_enabled()
+            register_startup(winapi, enabled)
+            config.update(cfg, startup_configured=True)
+            return startup_status()
+
+    server.set_startup = set_startup
     server.startup_status = startup_status
     http_thread = threading.Thread(target=server.serve_forever, daemon=True)
     worker = threading.Thread(target=tracker.run, daemon=True)
@@ -138,8 +149,7 @@ def main():
         widget.toggle_visible()
 
     def toggle_autostart(icon, item):
-        register_startup(winapi, not winapi.autostart_enabled())
-        config.update(cfg, startup_configured=True)
+        set_startup()
 
     def quit_app(icon, item):
         tracker.stop_event.set()
@@ -161,6 +171,7 @@ def main():
         # Keeps the tray icon & checkmarks in sync with dashboard and widget actions.
         icon.visible = True
         shown_paused = False
+        shown_startup = startup_status()
         shown_widget = widget.visible
         last_minute = None
         while not tracker.stop_event.wait(0.8):
@@ -176,6 +187,10 @@ def main():
                 changed = True
             if widget.visible != shown_widget:
                 shown_widget = widget.visible
+                changed = True
+            startup = startup_status()
+            if startup != shown_startup:
+                shown_startup = startup
                 changed = True
             if changed:
                 icon.update_menu()

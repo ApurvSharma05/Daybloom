@@ -212,7 +212,12 @@ class ServerTests(Base):
         self.assertEqual(self.code("/api/pause", {"paused": "false"}, headers), 400)
         self.assertEqual(self.code("/api/settings", {"port": 1234}, headers), 400)
         self.assertEqual(self.code("/api/delete", {"before": "all"}, headers), 400)
-        for path in ("/api/settings", "/api/delete", "/api/export", "/api/widget"):
+        changes = []
+        self.server.set_startup = lambda enabled: changes.append(enabled)
+        self.assertEqual(self.code("/api/startup", {"enabled": "false"}, headers), 400)
+        self.assertEqual(self.code("/api/startup", {"enabled": False}, headers), 200)
+        self.assertEqual(changes, [False])
+        for path in ("/api/settings", "/api/delete", "/api/export", "/api/widget", "/api/startup"):
             self.assertEqual(self.code(path, {}, {"Origin": own}), 403)
             self.assertEqual(self.code(path, {}, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 403)
 

@@ -21,7 +21,18 @@ def main():
         db.add(now-90, now, "Test", "Demo", "", False)
         reports = TabReports()
         tracker = Tracker(db, None, reports, config.load())
+        from wellbeing.icons import app_icon
+        import sys
+        tracker.icons["Test"] = app_icon(sys.executable)
         server = make_server(0, db, tracker, reports)
+        startup = {"state": "registered"}
+        server.startup_status = lambda: startup["state"]
+
+        def change_startup(enabled):
+            startup["state"] = "registered" if enabled else "off"
+            return startup["state"]
+
+        server.set_startup = change_startup
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
@@ -32,7 +43,23 @@ def main():
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto("http://127.0.0.1:%d" % server.server_port)
+                page.wait_for_selector("#welcome[open]")
+                assert "Registered" in page.inner_text("#welcome-start")
+                page.click("#welcome-options")
+                assert page.is_checked("#startup-toggle")
+                page.click("#startup-toggle")
+                page.locator("#startup-note").filter(has_text="No startup").wait_for()
+                assert startup["state"] == "off"
+                page.reload()
                 page.wait_for_selector("#apps button")
+                page.wait_for_selector("#apps .badge img")
+                assert page.eval_on_selector("#apps .badge img", "img => img.naturalWidth === 32")
+                assert not page.is_visible("#welcome")
+                page.click("#settings-btn")
+                assert not page.is_checked("#startup-toggle")
+                page.click("#startup-toggle")
+                page.locator("#startup-note").filter(has_text="Registered").wait_for()
+                page.click("#close-settings")
                 assert page.eval_on_selector(".mascot", "img => img.naturalWidth > 0")
                 page.click("#breakdown")
                 page.click("#legend button")

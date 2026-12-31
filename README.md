@@ -22,13 +22,15 @@
 
 ## Get started
 
-1. Look for **`Wellbeing-1.5.0-Windows-x64.zip`** under [GitHub Releases](https://github.com/ApurvSharma05/wellbeing-tracker/releases). If you have the source ZIP, follow [Run from source](#run-from-source).
+1. Look for **`Wellbeing-1.6.0-Windows-x64.zip`** under [GitHub Releases](https://github.com/ApurvSharma05/wellbeing-tracker/releases). If you have the source ZIP, follow [Run from source](#run-from-source).
 2. Extract the **whole folder** somewhere permanent, such as `Documents\Wellbeing`. Keep the bundled `extension` folder alongside the app.
-3. Run **`Wellbeing-1.5.0.exe`**. It includes Python 3.14 and opens your [local dashboard](http://127.0.0.1:8765). The build is unsigned. Keep Windows security protections enabled if it blocks the file.
+3. Run **`Wellbeing-1.6.0.exe`**. It includes Python 3.14 and opens your [local dashboard](http://127.0.0.1:8765). The build is unsigned. Keep Windows security protections enabled if it blocks the file.
 
-**Closing the dashboard leaves tracking running.** Right-click the tray icon to pause, show the widget, or quit. Wellbeing registers **Start with Windows** on first launch unless you've opted out. Sign-in starts it quietly without opening a browser. Toggle this in the tray menu.
+**Closing the dashboard leaves tracking running.** Right-click the tray icon to pause, show the widget, or quit. Wellbeing registers **Start with Windows** on first launch unless you've opted out. Sign-in starts it quietly without opening a browser. Change it in **Settings → Start with Windows** or the tray menu. The welcome screen shows the registration status once per browser profile. Windows can still disable startup, so check the tray after your next sign-in.
 
 ## Explore your day
+
+The dashboard shows Windows icons for apps seen since launch, with initials as a fallback. Icons stay in memory.
 
 Select an hour to see which apps filled it. Switch to **Last 7 days** to compare days against your daily average, then select a day to see its breakdown. Open any app or website for details.
 

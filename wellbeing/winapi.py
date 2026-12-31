@@ -76,7 +76,7 @@ def _description(path):
 
 
 def foreground():
-    """(exe name, window title, description), or None when locked / nothing focused."""
+    """(exe name, window title, description, executable path), or None when locked / nothing focused."""
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
         return None
@@ -101,7 +101,7 @@ def foreground():
     exe = path.rsplit("\\", 1)[-1] or "Unknown"
     if exe.lower() in ("lockapp.exe", "logonui.exe"):
         return None
-    return exe, buf.value, _description(path) if path else ""
+    return exe, buf.value, _description(path) if path else "", path
 
 
 def _capability_in_use(name):

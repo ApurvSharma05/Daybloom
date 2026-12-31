@@ -150,6 +150,10 @@ def make_server(port, store, tracker, reports, widget=None):
                     data.update(version=__version__, status=tracker.status, paused=tracker.paused,
                                 extension_connected=bool(reports.recent()), site_source=tracker.site_source,
                                 current_app=tracker.current_app)
+                for item in data["apps"]:
+                    icon = tracker.icons.get(item["name"])
+                    if icon:
+                        item["icon"] = icon
                 if hasattr(self.server, "startup_status"):
                     data["startup"] = self.server.startup_status()
                 if widget is not None:
@@ -188,6 +192,10 @@ def make_server(port, store, tracker, reports, widget=None):
                         return self._send(400)
                     tracker.set_paused(body["paused"])
                     return self._json({"paused": tracker.paused})
+                if self.path == "/api/startup" and hasattr(self.server, "set_startup"):
+                    if type(body.get("enabled")) is not bool:
+                        return self._send(400)
+                    return self._json({"startup": self.server.set_startup(body["enabled"])})
                 if self.path == "/api/widget" and widget is not None:
                     if type(body.get("visible")) is not bool:
                         return self._send(400)

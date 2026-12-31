@@ -1,4 +1,4 @@
-"""Floating, 100% local Windows desktop widget for Digital Wellbeing (v1.5.0)."""
+"""Floating, 100% local Windows desktop widget for Digital Wellbeing (v1.6.0)."""
 import ctypes
 import json
 import math

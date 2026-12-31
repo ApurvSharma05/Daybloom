@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 OUT = Path(os.environ.get("WELLBEING_POPUP_SHOTS", "")) if os.environ.get("WELLBEING_POPUP_SHOTS") else None
 
 SAMPLE_SUMMARY = {
-    "version": "1.5.0",
+    "version": "1.6.0",
     "total": 26340,
     "status": "active",
     "paused": False,
@@ -67,13 +67,13 @@ def run_case(browser, name, theme, tab, summary, offline=False, malformed=False,
             create: () => {{}},
           }},
           runtime: {{
-            getManifest: () => ({{ version: "1.5.0" }}),
+            getManifest: () => ({{ version: "1.6.0" }}),
             sendMessage: async (msg) => {{
               if (msg?.type === "diagnostics") {{
                 return {{
                   connected: !offline,
                   paused: Boolean(state?.paused),
-                  serviceVersion: offline ? "" : "1.5.0",
+                  serviceVersion: offline ? "" : "1.6.0",
                   lastReportAt: Date.now() - 3000,
                   lastHeartbeatAt: Date.now() - 18000,
                   lastError: offline ? "Desktop tracker offline" : "",
