@@ -1,0 +1,106 @@
+"""Optional local dashboard smoke test. Requires Playwright and Chrome."""
+import tempfile
+import threading
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+from playwright.sync_api import sync_playwright
+from wellbeing import config
+from wellbeing.server import make_server
+from wellbeing.tracker import Tracker
+from wellbeing.storage import Store
+from wellbeing.classify import TabReports
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp, patch.multiple(
+            config, DATA_DIR=Path(tmp), CONFIG_PATH=Path(tmp)/"config.json"):
+        db = Store(Path(tmp)/"test.db")
+        now = time.time()
+        db.add(now-90, now, "Test", "Demo", "", False)
+        reports = TabReports()
+        tracker = Tracker(db, None, reports, config.load())
+        server = make_server(0, db, tracker, reports)
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(channel="chrome", headless=True)
+                page = browser.new_page()
+                page.set_default_timeout(4000)
+                errors = []
+                page.on("pageerror", lambda err: errors.append(str(err)))
+                page.goto("http://127.0.0.1:%d" % server.server_port)
+                page.wait_for_selector("#apps button")
+                assert page.eval_on_selector(".mascot", "img => img.naturalWidth > 0")
+                page.click("#breakdown")
+                page.click("#legend button")
+                page.wait_for_selector("#inspect")
+                page.click("#clear")
+                page.click("#split [data-close]")
+                page.click("#hours .col")
+                page.wait_for_selector("#inspect")
+                page.click("#clear")
+                page.click("#pause")
+                page.get_by_role("button", name="Resume", exact=True).wait_for()
+                page.click("#pause")
+                page.get_by_role("button", name="Pause", exact=True).wait_for()
+                assert not tracker.paused
+                page.click('[data-range="week"]')
+                page.wait_for_selector("#days-card")
+                page.click('[data-range="today"]')
+                page.wait_for_selector("#days-card", state="hidden")
+                for width in (1280, 960, 820, 700, 390, 320):
+                    page.set_viewport_size({"width": width, "height": 800})
+                    assert page.eval_on_selector("#kpi-total small", "e => getComputedStyle(e).display === 'inline'")
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.click("#settings-btn")
+                    page.wait_for_selector("#preferences")
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    assert page.eval_on_selector("#settings", "e => e.scrollWidth <= e.clientWidth")
+                    page.click("#close-settings")
+                page.click("#settings-btn")
+                assert not page.locator("#advanced").is_visible()
+                page.click("#developer")
+                page.fill("[name=idle_minutes]", "8")
+                page.fill("[name=ignored_domains]", "example.org")
+                page.click("#save-settings")
+                page.get_by_text("Settings saved on this PC.").wait_for()
+                assert tracker.cfg["ignored_domains"] == ["example.org"]
+                assert tracker.cfg["idle_minutes"] == 8
+                page.click("#close-settings")
+                page.reload()
+                page.click("#settings-btn")
+                page.wait_for_selector("#advanced")
+                page.fill("[name=idle_minutes]", "42")
+                page.click("#developer")
+                assert not page.locator("#advanced").is_visible()
+                page.click("#save-settings")
+                page.get_by_text("Settings saved on this PC.").wait_for()
+                assert tracker.cfg["idle_minutes"] == 8
+                assert tracker.cfg["ignored_domains"] == ["example.org"]
+                page.click("#manage summary")
+                for fmt in ("csv", "json"):
+                    with page.expect_download() as download:
+                        page.click("#" + fmt)
+                    assert b"Demo" in download.value.path().read_bytes()
+                page.once("dialog", lambda dialog: dialog.dismiss())
+                page.click("#erase")
+                assert db.between(0, 1e12)
+                page.once("dialog", lambda dialog: dialog.accept())
+                page.click("#erase")
+                page.get_by_text("History deleted.", exact=False).wait_for()
+                assert not db.between(0, 1e12)
+                assert not errors, errors
+                browser.close()
+                print("Chrome dashboard smoke test passed")
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
+            db.db.close()
+
+
+if __name__ == "__main__":
+    main()

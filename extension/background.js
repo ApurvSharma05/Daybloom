@@ -1,0 +1,303 @@
+"use strict";
+
+const ENDPOINT = "http://127.0.0.1:8765";
+const HEARTBEAT_ALARM = "wellbeing-heartbeat";
+const FETCH_TIMEOUT_MS = 2000;
+const DEDUP_WINDOW_MS = 4000;
+
+const ICONS = {
+  active: { 16: "icons/icon16.png", 32: "icons/icon32.png" },
+  paused: { 16: "icons/paused16.png", 32: "icons/paused32.png" },
+  offline: { 16: "icons/offline16.png", 32: "icons/offline32.png" },
+};
+
+// Privacy rule: never persist browsing titles, URLs, domains, or legacy port keys.
+chrome.storage.local.remove(["lastState", "port"]).catch(() => {});
+
+let sequence = 0;
+let lastSentSig = "";
+let lastSentAt = 0;
+let currentIconState = "";
+let cachedBrowser = "";
+
+// In-memory diagnostics only (cleared automatically on service worker restart).
+const diag = {
+  connected: false,
+  paused: false,
+  serviceVersion: "",
+  lastReportAt: 0,
+  lastHeartbeatAt: 0,
+  lastError: "",
+  lastMethod: "none",
+  browser: "",
+};
+
+function parseDomain(rawUrl) {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.hostname.toLowerCase().replace(/^www\./, "").replace(/\.+$/, "");
+    }
+    if (url.protocol === "file:") return "Local files";
+    return "Browser pages";
+  } catch {
+    return null;
+  }
+}
+
+function browserName() {
+  if (cachedBrowser) return cachedBrowser;
+  const ua = typeof navigator !== "undefined" ? (navigator.userAgent || "") : "";
+  const brands = (typeof navigator !== "undefined" && navigator.userAgentData?.brands) || [];
+  const hasBrand = (needle) => brands.some((b) => String(b.brand || "").toLowerCase().includes(needle));
+  if ((typeof navigator !== "undefined" && navigator.brave) || hasBrand("brave")) {
+    cachedBrowser = "brave.exe";
+  } else if (ua.includes("Edg/") || hasBrand("edge")) {
+    cachedBrowser = "msedge.exe";
+  } else if (ua.includes("OPR/") || hasBrand("opera")) {
+    cachedBrowser = "opera.exe";
+  } else if (ua.includes("Vivaldi/") || hasBrand("vivaldi")) {
+    cachedBrowser = "vivaldi.exe";
+  } else {
+    cachedBrowser = "chrome.exe";
+  }
+  return cachedBrowser;
+}
+
+async function resolveBrowserName() {
+  if (cachedBrowser) return cachedBrowser;
+  try {
+    if (typeof navigator !== "undefined" && navigator.brave && typeof navigator.brave.isBrave === "function") {
+      if (await navigator.brave.isBrave()) {
+        cachedBrowser = "brave.exe";
+        return cachedBrowser;
+      }
+    }
+  } catch {
+    // Fall back to synchronous UA/brands check below.
+  }
+  return browserName();
+}
+
+function setToolbarIcon(state) {
+  const next = ICONS[state] ? state : "active";
+  if (next === currentIconState) return;
+  currentIconState = next;
+  try {
+    if (chrome.action && typeof chrome.action.setIcon === "function") {
+      chrome.action.setIcon({ path: ICONS[next] }).catch(() => {});
+    }
+  } catch {
+    // Ignore in environments without chrome.action (e.g. unit test mocks).
+  }
+}
+
+async function getActiveTab() {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return tabs && tabs.length ? tabs[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function report(opts = {}) {
+  const force = Boolean(opts && opts.force);
+  const n = ++sequence;
+  const browser = await resolveBrowserName();
+  diag.browser = browser;
+
+  const tab = await getActiveTab();
+  if (n !== sequence) return { ok: false, reason: "superseded" };
+
+  const incognito = Boolean(tab?.incognito);
+  const body = {
+    title: incognito ? "" : String(tab?.title || "").slice(0, 1500),
+    domain: incognito ? "" : (parseDomain(tab?.url || tab?.pendingUrl) || ""),
+    audible: !incognito && Boolean(tab?.audible),
+    incognito,
+    browser,
+  };
+
+  // Suppress rapid duplicate events for the exact same active tab state.
+  const sig = JSON.stringify(body);
+  const now = Date.now();
+  if (!force && diag.connected && !diag.paused && sig === lastSentSig && now - lastSentAt < DEDUP_WINDOW_MS) {
+    return { ok: true, deduped: true };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const health = await fetch(`${ENDPOINT}/api/health`, {
+      cache: "no-store",
+      redirect: "error",
+      signal: controller.signal,
+    });
+    if (!health.ok) {
+      diag.connected = false;
+      diag.lastError = `Health check failed (HTTP ${health.status})`;
+      setToolbarIcon("offline");
+      return { ok: false, status: health.status };
+    }
+    const state = await health.json();
+    if (!state || state.app !== "wellbeing" || n !== sequence) {
+      if (state && state.app !== "wellbeing") {
+        diag.connected = false;
+        diag.lastError = "Unexpected local service on port 8765";
+        setToolbarIcon("offline");
+      }
+      return { ok: false, reason: state?.app !== "wellbeing" ? "wrong-service" : "superseded" };
+    }
+    diag.connected = true;
+    diag.paused = Boolean(state.paused);
+    diag.serviceVersion = typeof state.version === "string" ? state.version : "";
+    if (diag.paused) {
+      diag.lastMethod = "paused";
+      diag.lastError = "";
+      lastSentSig = "";
+      setToolbarIcon("paused");
+      return { ok: false, reason: "paused" };
+    }
+    const res = await fetch(`${ENDPOINT}/api/tab`, {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", "X-Wellbeing": "1" },
+      body: sig,
+      signal: controller.signal,
+    });
+    if (res.ok || res.status === 204) {
+      lastSentSig = sig;
+      lastSentAt = Date.now();
+      diag.lastReportAt = lastSentAt;
+      diag.lastError = "";
+      diag.lastMethod = incognito ? "private" : (body.domain ? "extension" : "none");
+      setToolbarIcon("active");
+      return { ok: true, status: res.status };
+    }
+    diag.lastError = `Report rejected (HTTP ${res.status})`;
+    return { ok: false, status: res.status };
+  } catch (err) {
+    diag.connected = false;
+    diag.paused = false;
+    diag.lastMethod = "offline";
+    diag.lastError = err && err.name === "AbortError"
+      ? "Local tracker timed out"
+      : "Desktop tracker offline";
+    lastSentSig = "";
+    setToolbarIcon("offline");
+    return { ok: false, reason: "offline" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendTestReport() {
+  const browser = await resolveBrowserName();
+  diag.browser = browser;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${ENDPOINT}/api/tab`, {
+      method: "POST",
+      redirect: "error",
+      headers: { "Content-Type": "application/json", "X-Wellbeing": "1" },
+      body: JSON.stringify({
+        title: "__wellbeing_ping__",
+        domain: "test.invalid",
+        audible: false,
+        incognito: false,
+        browser,
+        test: true,
+      }),
+      signal: controller.signal,
+    });
+    if (res.ok || res.status === 204) {
+      diag.connected = true;
+      diag.lastError = "";
+      diag.lastReportAt = Date.now();
+      setToolbarIcon(diag.paused ? "paused" : "active");
+      return { ok: true, status: res.status };
+    }
+    diag.lastError = `Test report rejected (HTTP ${res.status})`;
+    return { ok: false, status: res.status };
+  } catch {
+    diag.connected = false;
+    diag.lastError = "Desktop tracker offline";
+    setToolbarIcon("offline");
+    return { ok: false, reason: "offline" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function ensureHeartbeat() {
+  if (chrome.alarms && typeof chrome.alarms.create === "function") {
+    chrome.alarms.create(HEARTBEAT_ALARM, { periodInMinutes: 0.5 });
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  ensureHeartbeat();
+  report({ force: true });
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  ensureHeartbeat();
+  report({ force: true });
+});
+
+chrome.tabs.onActivated.addListener(() => {
+  report();
+});
+
+chrome.tabs.onUpdated.addListener((_id, change, tab) => {
+  if (!tab || !tab.active) return;
+  if (
+    change.title !== undefined ||
+    change.url !== undefined ||
+    change.audible !== undefined ||
+    change.status === "complete"
+  ) {
+    report();
+  }
+});
+
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+    report();
+  }
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === HEARTBEAT_ALARM) {
+    diag.lastHeartbeatAt = Date.now();
+    report({ force: true });
+  }
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!msg || typeof msg !== "object") return false;
+  if (msg.type === "report") {
+    report({ force: Boolean(msg.force) }).then(sendResponse);
+    return true;
+  }
+  if (msg.type === "diagnostics") {
+    resolveBrowserName().then((browser) => {
+      diag.browser = browser;
+      sendResponse({ ...diag });
+    });
+    return true;
+  }
+  if (msg.type === "test_report") {
+    sendTestReport().then(sendResponse);
+    return true;
+  }
+  if (msg.type === "set_icon") {
+    setToolbarIcon(msg.state);
+    sendResponse({ ok: true });
+    return false;
+  }
+  return false;
+});

@@ -1,0 +1,65 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Digital Wellbeing")]
+[assembly: AssemblyProduct("Digital Wellbeing")]
+[assembly: AssemblyVersion("1.5.0.0")]
+
+class Launcher {
+    [STAThread]
+    static int Main(string[] args) {
+        bool check = Array.IndexOf(args, "--self-test") >= 0;
+        bool silent = Array.IndexOf(args, "--silent") >= 0;
+        string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wellbeing");
+        try {
+            var assembly = Assembly.GetExecutingAssembly();
+            if (check) home = Path.Combine(Path.GetTempPath(), "Wbt-" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            Directory.CreateDirectory(home);
+            string runtime = Path.Combine(home, "runtime-" + assembly.ManifestModule.ModuleVersionId.ToString("N"));
+            if (!Directory.Exists(runtime)) {
+                string staging = Path.Combine(home, "tmp-" + Guid.NewGuid().ToString("N").Substring(0, 24));
+                try {
+                    using (Stream data = assembly.GetManifestResourceStream("runtime.zip"))
+                    using (var archive = new ZipArchive(data, ZipArchiveMode.Read))
+                        archive.ExtractToDirectory(staging);
+                    try { Directory.Move(staging, runtime); }
+                    catch (IOException) {
+                        if (!Directory.Exists(runtime)) throw;
+                    }
+                } finally {
+                    if (Directory.Exists(staging)) Directory.Delete(staging, true);
+                }
+            }
+            string options = "-I -B bootstrap.py";
+            foreach (string flag in new [] {"--silent", "--no-widget", "--enable-startup", "--self-test"})
+                if (Array.IndexOf(args, flag) >= 0) options += " " + flag;
+            var info = new ProcessStartInfo(Path.Combine(runtime, "pythonw.exe"), options);
+            info.WorkingDirectory = runtime;
+            info.UseShellExecute = false;
+            info.EnvironmentVariables["WELLBEING_LAUNCHER"] = assembly.Location;
+            info.EnvironmentVariables["WELLBEING_DATA"] = home;
+            info.EnvironmentVariables["TCL_LIBRARY"] = Path.Combine(runtime, @"tcl\tcl8.6");
+            info.EnvironmentVariables["TK_LIBRARY"] = Path.Combine(runtime, @"tcl\tk8.6");
+            int code;
+            using (var process = Process.Start(info)) {
+                process.WaitForExit();
+                code = process.ExitCode;
+            }
+            if (check && code == 0) {
+                if (!File.Exists(Path.Combine(home,"verified"))) return 2;
+                Directory.Delete(home, true);
+            }
+            if (code != 0 && !silent && !check)
+                MessageBox.Show("See the startup log in " + home, "Digital Wellbeing");
+            return code;
+        } catch (Exception e) {
+            try { File.WriteAllText(Path.Combine(home, "launcher.log"), e.ToString()); } catch {}
+            if (!silent && !check) MessageBox.Show(e.Message, "Digital Wellbeing");
+            return 1;
+        }
+    }
+}

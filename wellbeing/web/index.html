@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Wellbeing</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2.5-.2 2 3.5L20 11v2l1.5 2.7-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.5.2-2-3.5L4 13v-2L2.5 8.3l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path stroke-width="3" d="M4 19v-6m5 6V5m5 14V9m5 10V3"/></symbol>
+  <symbol id="pie" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4 0v-3"/></symbol>
+  <symbol id="widget" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="3"/><rect x="11" y="10" width="8" height="7" rx="1.5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+</svg>
+<header><div class="shell nav">
+  <div class="brand"><img src="/favicon.svg" width="36" height="36" alt="">Wellbeing</div>
+  <div class="controls">
+    <span id="status-pill" class="pill"><i></i><span id="status-text">Starting</span></span>
+    <button id="pause">Pause</button>
+    <button id="widget-btn" aria-label="Widget" hidden><svg><use href="#widget"/></svg><span id="widget-caption">Widget</span></button>
+    <button id="settings-btn" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
+  </div>
+</div></header>
+<div class="shell">
+  <div class="intro">
+    <div><h1>Your overview</h1><div id="sub" class="muted"></div></div>
+    <nav id="ranges" aria-label="Date range"><button data-range="today" aria-pressed="true">Today</button><button data-range="yesterday">Yesterday</button><button data-range="week">Last 7 days</button></nav>
+  </div>
+  <p id="action-error" role="status" hidden></p>
+  <main>
+    <section class="card hero">
+      <div class="orb"></div>
+      <div class="hero-copy">
+        <h2><svg><use href="#monitor"/></svg><span id="kpi-total-label">Screen time</span></h2>
+        <strong id="kpi-total">—</strong>
+        <div id="kpi-total-sub"></div>
+        <button id="breakdown"><svg><use href="#pie"/></svg>App breakdown<svg><use href="#arrow"/></svg></button>
+      </div>
+      <div class="hero-wheel">
+        <svg id="hero-donut" viewBox="0 0 200 200" role="img" aria-label="App breakdown wheel"></svg>
+        <img class="mascot" src="/cloud.png" alt="">
+      </div>
+    </section>
+    <section class="card plot" id="hours-card">
+      <div class="head"><h2><svg><use href="#chart"/></svg><span id="hours-title">Hourly activity</span></h2><span id="peak"></span></div>
+      <div id="hours" class="bars"></div>
+    </section>
+    <section class="card plot" id="days-card" hidden>
+      <div class="head"><h2><svg><use href="#chart"/></svg>Daily activity</h2><span id="avg-label"></span></div>
+      <div id="days" class="bars"></div>
+    </section>
+    <section class="card ranking" id="apps-card">
+      <div class="head"><h2><svg><use href="#grid"/></svg>Top apps <small id="apps-count"></small></h2><button id="more-apps" aria-expanded="false" hidden>View all</button></div>
+      <ol id="apps" class="list"></ol>
+    </section>
+    <section class="card ranking" id="sites-card">
+      <div class="head"><h2><svg><use href="#globe"/></svg>Top websites <small id="sites-count"></small></h2><button id="more-sites" aria-expanded="false" hidden>View all</button></div>
+      <ol id="sites" class="list"></ol>
+      <p id="est" class="muted small" hidden>* Estimated from window titles</p>
+    </section>
+  </main>
+  <footer><span><svg><use href="#lock"/></svg>Stored on this PC only</span><span id="connection"></span></footer>
+</div>
+<dialog id="split" aria-labelledby="split-title">
+  <div class="head"><h2 id="split-title">App breakdown</h2><button data-close aria-label="Close breakdown">&times;</button></div>
+  <div class="donut-wrap"><svg id="donut" viewBox="0 0 240 240" role="img" aria-label="Screen time by app"></svg>
+    <div class="center"><strong id="total"></strong><span id="center-label"></span><span id="center-pct"></span></div>
+  </div><ul id="legend"></ul>
+</dialog>
+<dialog id="inspect" aria-labelledby="detail-title">
+  <div class="head"><h2 id="detail-title">Details</h2><button data-close id="clear" aria-label="Close details">&times;</button></div>
+  <p id="detail-caption"></p><ol id="detail" class="list"></ol>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="head"><h2 id="settings-title">Settings</h2><button data-close id="close-settings" aria-label="Close settings">&times;</button></div>
+  <label class="option">Appearance<select id="appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <form id="preferences" hidden>
+    <label class="option">Save website domains<input type="checkbox" role="switch" name="store_domains"></label>
+    <label class="option"><span>Save window titles<small>Can include file names and private messages.</small></span><input type="checkbox" role="switch" name="store_titles"></label>
+    <label class="option"><span>Developer mode<small>Show tracking rules, exclusions and diagnostics.</small></span><input id="developer" type="checkbox" role="switch"></label>
+    <fieldset id="advanced" hidden disabled>
+      <legend>Tracking rules</legend>
+      <div class="fields"><label>Idle after (min)<input name="idle_minutes" type="number" min="1" max="120" required></label><label>Passive cap (min)<input name="passive_cap_minutes" type="number" min="0" max="1440" required></label></div>
+      <label class="option">Estimate sites from titles<input type="checkbox" role="switch" name="estimate_sites"></label>
+      <small>Requires both save options and no excluded domains. May reveal private page names.</small>
+      <div class="fields"><label>Excluded apps<textarea name="ignored_apps" placeholder="example.exe" rows="3"></textarea></label>
+        <label>Excluded domains<textarea name="ignored_domains" placeholder="example.org" rows="3"></textarea></label></div>
+      <small>One per line. Domains include subdomains. Unknown pages count as browser time.</small>
+      <label>Days to keep (0 keeps all)<input name="retention_days" type="number" min="0" max="36500" required></label>
+      <small>Includes today. Shortening this period permanently removes older sessions.</small>
+      <p id="installation"></p><small id="diagnostics"></small>
+    </fieldset>
+    <button class="primary" id="save-settings">Save settings</button>
+  </form>
+  <details id="manage"><summary>Manage my data</summary>
+    <small>Exports include all saved sessions and titles. Keep them private.</small>
+    <div class="actions"><button id="csv">Export CSV</button><button id="json">Export JSON</button></div>
+    <div class="actions"><label>Before <input type="date" id="cutoff"></label><button class="danger" id="prune">Delete older</button><button class="danger" id="erase">Delete all</button></div>
+  </details>
+  <p role="status" id="feedback"></p>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<script src="/app.js"></script>
+</body></html>

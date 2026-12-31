@@ -1,0 +1,29 @@
+Digital Wellbeing 1.5.0   |   Windows x64
+
+1. Extract this entire folder somewhere permanent, for example under your own
+   Documents folder. The EXE includes its own Python 3.14 runtime.
+2. If another copy is running, choose Quit on its tray icon first. For a backup,
+   copy %LOCALAPPDATA%\Wellbeing\activity.db and config.json after quitting.
+   Keep any activity.db-wal and activity.db-shm files with the database.
+3. Run Wellbeing-1.5.0.exe normally. The dashboard opens at http://127.0.0.1:8765.
+   This build is unsigned. If Windows blocks it, keep security controls enabled.
+4. In Settings, turn on Developer mode to check the version and sign-in registration. Existing opt-outs are
+   respected. Use the tray menu to change Start with Windows or show the widget.
+   A registered entry does not prove that Windows allows startup. Check after
+   your next sign-in. Sign-in should not open a browser.
+5. Optional website tracking: use the browser's extensions page to reload the
+   original updated extension folder or load this unpacked extension folder.
+   Keep just one copy enabled. Use version 1.5.0 for both components.
+   The extension tells the dashboard about the active tab via localhost only.
+6. Check Pause and Resume, then toggle the widget. Quit stops the service.
+   A second launch opens the existing dashboard if this version is running.
+
+Data stays in %LOCALAPPDATA%\Wellbeing. The database and exports are plaintext.
+Existing privacy and retention settings carry over. Review them before use.
+Back up your data before changing retention or deleting history.
+For rollback, quit and open your previous EXE. If necessary, switch Start with
+Windows off and on from that copy. Keep your data folder in place.
+
+Troubleshooting: check wellbeing.log, startup.log or launcher.log in the data
+folder. If config.json is invalid, restore a verified copy before restarting.
+No cloud login, remote service, or app limits are used.

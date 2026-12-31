@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wellbeing</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4 0v-3"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M9 4l1-2h4l1 2 2 1 2.5-.2 2 3.5L20 11v2l1.5 2.7-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.5.2-2-3.5L4 13v-2L2.5 8.3l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="2.4" d="M8.5 6v12M15.5 6v12"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l10.6-6.8a1 1 0 0 0 0-1.72L9.5 4.34A1 1 0 0 0 8 5.2Z"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2.8 4.8 5.6v6.1c0 4.6 3.1 8.4 7.2 9.5 4.1-1.1 7.2-4.9 7.2-9.5V5.6L12 2.8Z"/><path d="M9.4 11.8a2.6 2.6 0 0 1 5.2 0v2.6H9.4v-2.6Z"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3.5 14 9l5.5 2L14 13l-2 5.5L10 13l-5.5-2L10 9l2-5.5Z"/></symbol>
+  <symbol id="slash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="wifi-off" viewBox="0 0 24 24"><path d="M2 8.8A15 15 0 0 1 12 5c2.2 0 4.3.5 6.2 1.3M6 12.8A10 10 0 0 1 12 10.6c1 0 2 .2 2.9.5M9.2 16.5a5 5 0 0 1 5.6 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/><path d="m3 3 18 18"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m21 3-9.5 18-2.4-7.1L2 11.5 21 3Z"/><path d="m21 3-11.9 10.9"/></symbol>
+</svg>
+
+<div id="view-main" class="view">
+  <header class="hdr">
+    <div class="brand">
+      <img src="assets/logo.svg" alt="" width="26" height="26" class="logo">
+      <span class="brand-name">Wellbeing</span>
+    </div>
+    <div class="hdr-right">
+      <span id="pill" class="pill"><i class="dot"></i><span id="pill-text">Checking</span></span>
+      <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">
+        <svg class="ic"><use href="#gear"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Screen time today">
+    <div class="orb" aria-hidden="true"></div>
+    <img src="assets/cloud.webp" alt="" class="mascot">
+    <div class="hero-content">
+      <div class="hero-label">
+        <svg class="ic sm"><use href="#monitor"></use></svg>
+        <span>Screen time today</span>
+      </div>
+      <strong id="total" class="hero-total">—</strong>
+      <div id="hero-sub" class="hero-sub"></div>
+    </div>
+  </section>
+
+  <section class="card active-card" aria-label="Active website">
+    <div id="active-badge" class="badge active-badge">
+      <span id="active-initial" hidden></span>
+      <svg id="active-icon" class="ic"><use href="#globe"></use></svg>
+    </div>
+    <div class="active-info">
+      <div id="tab-domain" class="active-domain">—</div>
+      <div class="active-meta">
+        <span id="active-caption" class="active-caption">Currently browsing</span>
+        <span id="audio-chip" class="audio-chip" hidden>
+          <svg class="ic xs"><use href="#volume"></use></svg>
+          <span>Audio</span>
+        </span>
+      </div>
+    </div>
+    <div id="active-time-wrap" class="active-time" hidden>
+      <strong id="active-seconds">0m</strong>
+      <span>today</span>
+    </div>
+  </section>
+
+  <section class="card rank-card" aria-label="Today's top activity">
+    <div class="rank-head">
+      <nav class="seg" role="tablist" aria-label="Ranking view">
+        <button id="tab-sites" role="tab" type="button" aria-selected="true" data-mode="sites">Websites</button>
+        <button id="tab-apps" role="tab" type="button" aria-selected="false" data-mode="apps">Apps</button>
+      </nav>
+      <button id="view-all-btn" class="link-btn" type="button">
+        <span>View all</span>
+        <svg class="ic xs"><use href="#arrow"></use></svg>
+      </button>
+    </div>
+    <ol id="rank-list" class="rank-list"></ol>
+    <div id="rank-empty" class="rank-empty" hidden>
+      <div class="empty-ic"><svg class="ic"><use id="empty-use" href="#globe"></use></svg></div>
+      <strong id="empty-title">No websites yet</strong>
+      <span id="empty-sub">Visited sites appear here today</span>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="open-btn" class="btn primary" type="button">
+      <span>Open dashboard</span>
+      <svg class="ic sm"><use href="#arrow"></use></svg>
+    </button>
+    <button id="pause-btn" class="btn secondary" type="button" disabled>
+      <svg class="ic sm"><use id="pause-use" href="#pause"></use></svg>
+      <span id="pause-label">Pause</span>
+    </button>
+  </div>
+</div>
+
+<div id="view-settings" class="view" hidden>
+  <header class="hdr">
+    <div class="hdr-left">
+      <button id="back-btn" class="icon-btn" type="button" aria-label="Back">
+        <svg class="ic"><use href="#back"></use></svg>
+      </button>
+      <span class="settings-title">Settings</span>
+    </div>
+    <span class="ver-chip" id="hdr-ver">v1.5.0</span>
+  </header>
+
+  <section class="card prefs-card">
+    <label class="opt-row" for="appearance">
+      <span class="opt-text">
+        <strong>Appearance</strong>
+        <small>Follows Windows by default</small>
+      </span>
+      <select id="appearance">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+
+    <label class="opt-row" for="dev-toggle">
+      <span class="opt-text">
+        <strong>Developer mode</strong>
+        <small>Show connection diagnostics</small>
+      </span>
+      <input id="dev-toggle" type="checkbox" role="switch">
+    </label>
+
+    <button id="full-settings-btn" class="opt-row opt-btn" type="button">
+      <span class="opt-text">
+        <strong>Open full settings</strong>
+        <small>Privacy rules, exclusions &amp; exports</small>
+      </span>
+      <svg class="ic sm muted-ic"><use href="#external"></use></svg>
+    </button>
+
+    <div class="opt-row last">
+      <span class="opt-text"><strong>Extension version</strong></span>
+      <span id="ext-version" class="mono muted">1.5.0</span>
+    </div>
+  </section>
+
+  <section id="dev-panel" class="card dev-card" hidden>
+    <div class="dev-head">
+      <span class="dev-title">Diagnostics</span>
+      <span id="diag-conn" class="diag-pill">Offline</span>
+    </div>
+    <dl class="diag-grid">
+      <dt>Desktop version</dt><dd id="diag-desktop-ver">—</dd>
+      <dt>Extension version</dt><dd id="diag-ext-ver">1.5.0</dd>
+      <dt>Local endpoint</dt><dd class="mono">127.0.0.1:8765</dd>
+      <dt>Last report</dt><dd id="diag-last-report">—</dd>
+      <dt>Last heartbeat</dt><dd id="diag-heartbeat">—</dd>
+      <dt>Browser</dt><dd id="diag-browser" class="mono">—</dd>
+      <dt>Classification</dt><dd id="diag-method">—</dd>
+      <dt>Report freshness</dt><dd id="diag-freshness">—</dd>
+      <dt>Last error</dt><dd id="diag-error" class="diag-err">None</dd>
+    </dl>
+    <div class="dev-actions">
+      <button id="reconnect-btn" class="btn secondary sm-btn" type="button">
+        <svg class="ic xs"><use href="#refresh"></use></svg>
+        <span>Reconnect</span>
+      </button>
+      <button id="test-report-btn" class="btn secondary sm-btn" type="button">
+        <svg class="ic xs"><use href="#send"></use></svg>
+        <span>Send test report</span>
+      </button>
+    </div>
+    <p id="diag-feedback" class="diag-feedback" role="status" hidden></p>
+  </section>
+
+  <p class="settings-foot">100% local · Endpoint fixed to 127.0.0.1:8765</p>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
