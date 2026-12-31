@@ -48,7 +48,9 @@ with ZipFile(payload, "w", ZIP_DEFLATED, compresslevel=6) as z:
         z.write(base / f, f)
     tree(base/"Lib", "Lib", ("site-packages","test","tests","idlelib","ensurepip","venv","turtledemo"))
     tree(base/"DLLs", "DLLs")
-    for name in ("tcl8", "tcl8.6", "tk8.6"):
+    if (base / "tcl" / "tcl8").is_dir():
+        tree(base/"tcl"/"tcl8", "tcl/tcl8")
+    for name in ("tcl8.6", "tk8.6"):
         tree(base/"tcl"/name, "tcl/"+name)
     for name in ("PIL", "pystray", "cryptography", "cffi", "pycparser"):
         tree(site/name, "Lib/site-packages/"+name)
