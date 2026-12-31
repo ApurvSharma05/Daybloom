@@ -1,4 +1,6 @@
-"""Floating, 100% local Windows desktop widget for Digital Wellbeing (v1.6.0)."""
+"""Floating, 100% local Windows desktop widget for Digital Wellbeing (v1.7.0)."""
+import base64
+from io import BytesIO
 import ctypes
 import json
 import math
@@ -553,6 +555,7 @@ class DesktopWidget:
         self.set_paused = set_paused
         self.url = url
         self.on_visibility_change = on_visibility_change
+        self.quit_app = None
 
         self._visible = bool(cfg.get("show_widget", True))
         self._cmds = queue.Queue()
@@ -803,6 +806,9 @@ class DesktopWidget:
         menu.add_command(label="    Reset position", command=self._reset_position)
         menu.add_command(label="    Hide widget", command=lambda: self.set_visible(False))
         try:
+            if self.quit_app:
+                menu.add_separator()
+                menu.add_command(label="    Quit Wellbeing", command=self.quit_app)
             menu.tk_popup(event.x_root, event.y_root)
         finally:
             menu.grab_release()
@@ -1419,7 +1425,7 @@ class DesktopWidget:
         dot_color, pill_text, hero_sub = self._status_info(data)
 
         # Skip expensive redraws when visible state has not changed.
-        top_sig = tuple((str(a.get("name", "")), int(round(a.get("seconds", 0) / 5))) for a in apps[:3])
+        top_sig = tuple((str(a.get("name", "")), int(round(a.get("seconds", 0) / 5)), a.get("icon")) for a in apps[:3])
         paint_key = (p["name"], compact, fmt_duration(total), pill_text, hero_sub, paused, len(apps), top_sig)
         if not force and paint_key == self._paint_key:
             return
@@ -1503,7 +1509,27 @@ class DesktopWidget:
                     initial = (raw_name[:1].upper() if raw_name else "?")
                     swatch.delete("all")
                     swatch.create_image(bsz / 2, bsz / 2, image=b_photo)
-                    swatch.create_text(bsz / 2, bsz / 2, text=initial, fill=badge_fg, font=self._fonts["badge"])
+                    logo = app.get("icon", "")
+                    photo = None
+                    if isinstance(logo, str) and logo.startswith("data:image/png;base64,") and len(logo) < 24000:
+                        def make_logo():
+                            raw = base64.b64decode(logo.split(",", 1)[1], validate=True)
+                            with Image.open(BytesIO(raw), formats=["PNG"]) as image:
+                                if max(image.size) > 64:
+                                    raise ValueError("Invalid icon dimensions")
+                                size = self._px(20)
+                                ratio = size / max(image.size)
+                                dims = tuple(max(1, round(x * ratio)) for x in image.size)
+                                return image.convert("RGBA").resize(dims, Image.Resampling.LANCZOS)
+                        try:
+                            photo = self._cached_photo(("logo", bsz, logo), make_logo)
+                        except (ValueError, OSError, Image.DecompressionBombError):
+                            pass
+                    swatch.logo = photo
+                    if photo:
+                        swatch.create_image(bsz / 2, bsz / 2, image=photo)
+                    else:
+                        swatch.create_text(bsz / 2, bsz / 2, text=initial, fill=badge_fg, font=self._fonts["badge"])
 
                     # Duration first (reserves exact width before truncating app name)
                     time_lbl.configure(text=fmt_duration(sec))

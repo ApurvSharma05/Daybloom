@@ -69,6 +69,8 @@ with ZipFile(bundle, "w", ZIP_DEFLATED) as z:
     z.write(exe, exe.name)
     z.write("START-HERE.txt")
     z.write("README.md")
+    for filename in ("LICENSE.txt", "NOTICE.txt"):
+        z.write(Path("wellbeing/web/brands") / filename, "logo-credits/" + filename)
     for item in ext_files:
         z.write(item, item)
 with ZipFile(bundle) as archive:

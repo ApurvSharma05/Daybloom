@@ -31,7 +31,7 @@ function makeEnv(options = {}) {
   const iconCalls = [];
   const removedKeys = [];
   let tab = options.tab || { title: "Private name", url: "https://secret.example", audible: true, incognito: true };
-  let health = options.health || { app: "wellbeing", version: "1.6.0", paused: false };
+  let health = options.health || { app: "wellbeing", version: "1.7.0", paused: false };
   const sentList = [];
   let fetchDelay = 0;
 
@@ -55,6 +55,7 @@ function makeEnv(options = {}) {
     windows: { WINDOW_ID_NONE: -1, onFocusChanged: { addListener: (fn) => listeners.focus.push(fn) } },
     alarms: { create: () => {}, onAlarm: { addListener: (fn) => listeners.alarm.push(fn) } },
     runtime: {
+      getURL: path => "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" + path,
       onInstalled: { addListener: () => {} },
       onStartup: { addListener: () => {} },
       onMessage: { addListener: (fn) => listeners.msg.push(fn) },
@@ -66,7 +67,7 @@ function makeEnv(options = {}) {
     chrome,
     navigator: options.navigator || { userAgent: "Chrome/", brave: {} },
     URL,
-    AbortController,
+    AbortController, btoa,
     setTimeout,
     clearTimeout,
     Date,
@@ -77,7 +78,10 @@ function makeEnv(options = {}) {
         return { ok: true, status: 200, json: async () => health };
       }
       sentList.push({ url, opts });
-      return { ok: true, status: 204 };
+      if (url.startsWith("chrome-extension://")) {
+        return {ok:true, arrayBuffer: async () => fs.readFileSync("extension/icons/icon32.png")};
+      }
+      return { ok: true, status: 204, headers:{get: key => options.want && key === "X-Wellbeing-Icon" ? "1" : null} };
     },
   });
   vm.runInContext(fs.readFileSync("extension/background.js", "utf8"), ctx);
@@ -127,7 +131,7 @@ function makeEnv(options = {}) {
   assert.ok(vm.runInContext("diag.lastHeartbeatAt", env.ctx) > 0);
 
   // 5. Paused state stops sending /api/tab and switches icon to paused.
-  env.setHealth({ app: "wellbeing", version: "1.6.0", paused: true });
+  env.setHealth({ app: "wellbeing", version: "1.7.0", paused: true });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 3);
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("paused16.png")));
@@ -144,7 +148,7 @@ function makeEnv(options = {}) {
   assert.equal(off.reason, "offline");
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("offline16.png")));
   env.setOffline(false);
-  env.setHealth({ app: "wellbeing", version: "1.6.0", paused: false });
+  env.setHealth({ app: "wellbeing", version: "1.7.0", paused: false });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 4);
 
@@ -191,5 +195,27 @@ function makeEnv(options = {}) {
   assert.equal(raceEnv.sentList.length, 1);
   assert.equal(JSON.parse(raceEnv.sentList[0].opts.body).domain, "fresh.example");
 
-  console.log("Extension payload & reliability tests passed (12 checks)");
+  // No page/remote favicon URL in the local upload. The browser lookup stays inside the extension.
+  const withIcon = {title:"Title",url:"https://example.org/private-path",incognito:false,
+    favIconUrl:"https://other.invalid/icon.ico"};
+  const capture = makeEnv({tab:withIcon,want:true});
+  await capture.ctx.report();
+  assert.equal(capture.sentList.length, 3);
+  assert.match(capture.sentList[1].url, /^chrome-extension:\/\/[a-p]+\/_favicon\//);
+  assert.equal(capture.sentList[2].url, "http://127.0.0.1:8765/api/favicon");
+  const upload=JSON.parse(capture.sentList[2].opts.body);
+  assert.deepEqual(Object.keys(upload).sort(), ["browser","domain","png"]);
+  assert.equal(upload.domain,"example.org");
+  assert.ok(upload.png.startsWith("iVBOR"));
+  for (const tab of [{...withIcon,incognito:true},{...withIcon,url:"file:///C:/private.html"},
+                     {...withIcon,url:"chrome://settings"}, {...withIcon,favIconUrl:""}]) {
+    const skip = makeEnv({tab,want:true});
+    await skip.ctx.report();
+    assert.equal(skip.sentList.length,1);
+  }
+  const denied = makeEnv({tab:withIcon});
+  await denied.ctx.report();
+  assert.equal(denied.sentList.length,1);
+  assert.ok(manifest.permissions.includes("favicon") && !manifest.web_accessible_resources);
+  console.log("Extension payload, privacy and favicon checks passed");
 })();

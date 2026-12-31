@@ -3,7 +3,7 @@ import tkinter as tk
 import unittest
 from unittest.mock import patch
 
-from wellbeing import config
+from wellbeing import config, logos
 from wellbeing.widget import (
     CLOUD_PATH,
     DARK,
@@ -48,6 +48,8 @@ class WidgetLayout(unittest.TestCase):
                             ]
                             for count, label, total, paused in cases:
                                 apps = [dict(name=label, seconds=min(total, 86340))] * count
+                                if count:
+                                    apps[0]["icon"] = logos.fallback("app", "Spotify")
                                 payload = dict(
                                     status="paused" if paused else ("active" if count else "starting"),
                                     current_app=label if count else "",
@@ -60,6 +62,8 @@ class WidgetLayout(unittest.TestCase):
                                 self.assertEqual(size, (root.winfo_width(), root.winfo_height()))
                                 self.check_children(widget._container)
                                 if not compact:
+                                    if count:
+                                        self.assertIsNotNone(widget._app_rows[0][1].logo)
                                     self.assertTrue(widget._dash_btn_label.winfo_ismapped())
                                     self.assertTrue(widget._pause_btn_label.winfo_ismapped())
                                     # Verify hero text never encroaches on the cloud mascot zone.

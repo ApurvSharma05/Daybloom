@@ -9,6 +9,10 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 from datetime import datetime, time, timedelta
 
+from . import config, logos
+
+ICON_BUDGET = 20 * 1024 * 1024
+
 
 class Store:
     def __init__(self, path):
@@ -22,7 +26,67 @@ class Store:
             "app TEXT NOT NULL, title TEXT NOT NULL, site TEXT NOT NULL,"
             "estimated INTEGER NOT NULL)")
         self.db.execute("CREATE INDEX IF NOT EXISTS ix_end ON sessions(end)")
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS icons("
+            "kind TEXT NOT NULL, name TEXT NOT NULL, png BLOB NOT NULL, "
+            "UNIQUE(kind, name))")
         self.db.commit()
+
+    def save_icon(self, kind, name, png):
+        # Only called from the tracking tick after saving the corresponding session.
+        if not png or len(png) > logos.MAX_UPLOAD:
+            return
+        with self.lock, self.db:
+            self.db.execute("INSERT OR REPLACE INTO icons VALUES(?,?,?)", (kind, name, png))
+            size = self.db.execute("SELECT SUM(length(png)) FROM icons").fetchone()[0]
+            if size > ICON_BUDGET:
+                self.db.execute(
+                    "DELETE FROM icons WHERE rowid IN (SELECT rowid FROM "
+                    "(SELECT rowid, SUM(length(png)) OVER (ORDER BY rowid DESC) AS used "
+                    "FROM icons) WHERE used > ?)", (ICON_BUDGET,))
+
+    def has_favicon(self, domain):
+        with self.lock:
+            return self.db.execute("SELECT 1 FROM icons WHERE kind='site' AND name=?",
+                                   (domain,)).fetchone() is not None
+
+    def _remove_orphans(self):
+        # Call in the same transaction as history deletion or idle correction.
+        self.db.execute("DELETE FROM icons WHERE kind='app' AND name NOT IN (SELECT app FROM sessions)")
+        self.db.execute("DELETE FROM icons WHERE kind='site' AND name NOT IN "
+                        "(SELECT site FROM sessions WHERE site != '' AND estimated=0)")
+
+    def add_logos(self, data, cfg):
+        """Decorate only names present in a response, without exposing executable paths."""
+        for kind in ("app", "site"):
+            items = data.get(kind + "s", [])
+            current = data.get("current_domain") if kind == "site" else None
+            if current:
+                items = [*items, {"name": current}]
+            if kind == "site":
+                if not cfg.get("store_domains", True):
+                    continue
+                items = [x for x in items if not x.get("estimated") and "." in x["name"]
+                         and not config.excluded(x["name"], cfg)]
+            if not items:
+                continue
+            names = [x["name"] for x in items]
+            found = {}
+            with self.reader() as db:
+                for i in range(0, len(names), 400):
+                    chunk = names[i:i+400]
+                    marks = ",".join("?" for _ in chunk)
+                    found.update(db.execute(
+                        f"SELECT name,png FROM icons WHERE kind=? AND name IN ({marks})",
+                        [kind, *chunk]))
+            for item in items:
+                name = item["name"]
+                icon = logos.png_uri(found[name]) if name in found else logos.fallback(kind, name)
+                if icon:
+                    item["icon"] = icon
+                    if current == name:
+                        data["current_icon"] = icon
+
 
     def add(self, start, end, app, title, site, estimated):
         with self.lock, self.db:
@@ -40,6 +104,7 @@ class Store:
         with self.lock, self.db:
             self.db.execute("DELETE FROM sessions WHERE id>=? AND start>=?", (first_row, ts))
             self.db.execute("UPDATE sessions SET end=? WHERE id>=? AND end>?", (ts, first_row, ts))
+            self._remove_orphans()
 
     def widget_summary(self, now=None):
         """Aggregate in SQL without reading titles, domains or prior days into Tk."""
@@ -89,6 +154,7 @@ class Store:
         with self.lock, self.db:
             self.db.execute("DELETE FROM sessions WHERE end<=?", (cutoff,))
             self.db.execute("UPDATE sessions SET start=? WHERE start<?", (cutoff, cutoff))
+            self._remove_orphans()
 
     @contextmanager
     def reader(self):
@@ -172,6 +238,7 @@ def summary(store, name, now=None):
     site_titles = defaultdict(lambda: defaultdict(float))
     estimated = set()
     hours = [defaultdict(float) for _ in range(24)]
+    site_hours = defaultdict(lambda: [0] * 24)
     per_day = {d.isoformat(): 0.0 for d in days}
     per_day_apps = {d.isoformat(): defaultdict(float) for d in days}
 
@@ -198,6 +265,8 @@ def summary(store, name, now=None):
                 piece = end - t
             day_key = local.date().isoformat()
             hours[local.hour][app] += piece
+            if site:
+                site_hours[site][local.hour] += piece
             per_day[day_key] += piece
             per_day_apps[day_key][app] += piece
             t += piece
@@ -210,7 +279,7 @@ def summary(store, name, now=None):
         "apps": [{"name": n, "seconds": s, "titles": _top(app_titles[n], 15)}
                  for n, s in _top(apps)],
         "sites": [{"name": n, "seconds": s, "estimated": n in estimated,
-                   "titles": _top(site_titles[n], 15)} for n, s in _top(sites, 30)],
+                   "titles": _top(site_titles[n], 15), "hours": site_hours[n]} for n, s in _top(sites)],
         "hours": [dict(h) for h in hours],
         "days": [{"date": d, "seconds": s, "apps": _top(per_day_apps[d], 15)}
                  for d, s in per_day.items()],

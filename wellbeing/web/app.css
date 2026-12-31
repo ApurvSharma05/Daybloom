@@ -44,7 +44,7 @@ h1{font-size:clamp(29px,3vw,36px);line-height:1.2;font-weight:720;letter-spacing
 #sub{margin-top:5px;font-size:14px}
 .muted,small,footer{color:var(--muted)}
 #ranges{display:flex;gap:3px;background:var(--soft);border:1px solid var(--line);padding:4px;border-radius:15px}
-#ranges button{color:var(--muted);padding:9px 17px}
+#ranges button{color:var(--muted);padding:9px 17px;transition:transform .15s}
 #ranges button[aria-pressed=true]{color:var(--ink);background:light-dark(white,#414052);box-shadow:0 2px 5px #09031a16}
 main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 .card,dialog{border:1px solid var(--line);border-radius:25px;background:var(--surface);padding:24px 26px;box-shadow:0 5px 18px #170e4605;min-width:0}
@@ -72,7 +72,6 @@ h2 small{font-size:12px;font-weight:600;letter-spacing:0;padding:3px 8px;border-
 #breakdown:hover{background:#443071}
 #breakdown svg{width:16px;height:16px}
 #breakdown svg:last-child{margin-left:6px}
-#hours-card.wide{grid-column:1/-1;order:2}
 .plot .head>span{font-weight:550;font-size:12px;color:var(--muted);text-align:right}
 .plot{display:flex;flex-direction:column}
 .bars{position:relative;display:flex;flex:1;margin:42px 4px 28px 47px;gap:0;isolation:isolate}
@@ -89,8 +88,8 @@ h2 small{font-size:12px;font-weight:600;letter-spacing:0;padding:3px 8px;border-
 .ranking{padding-bottom:15px}
 .list{margin-top:10px}
 .row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:13px 0;text-align:left;font-size:14px;border-radius:9px}
-.ranking .row{grid-template-columns:38px minmax(0,1fr) auto}
-.badge{grid-row:1/3;width:38px;height:38px;display:grid;place-items:center;border-radius:13px;color:color-mix(in srgb,var(--badge) 68%,var(--ink));background:color-mix(in srgb,var(--badge) 15%,var(--surface));font-size:18px;font-weight:750}
+.ranking .row{grid-template-columns:40px minmax(0,1fr) auto}
+.badge{grid-row:1/3;width:40px;height:40px;display:grid;place-items:center;border-radius:13px;color:color-mix(in srgb,var(--badge) 68%,var(--ink));background:color-mix(in srgb,var(--badge) 15%,var(--surface));font-size:18px;font-weight:750}
 button.row:hover{box-shadow:8px 0 var(--soft),-8px 0 var(--soft)}
 .name,.meta{display:flex;align-items:center;gap:9px;min-width:0}
 .name-text,.lname,#center-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -167,7 +166,7 @@ summary{color:var(--muted);font-weight:600;margin-bottom:9px}
 
 #detail-caption{font-size:13px;color:var(--muted);margin-top:6px}
 #detail-title{font-size:19px}
-main:not(.expanded) .ranking{align-self:stretch}
+main .ranking{align-self:stretch}
 .col:first-of-type b{left:0}
 .col:last-of-type b{right:0}
 @media (prefers-reduced-motion:no-preference){
@@ -194,3 +193,146 @@ body{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--accent
 #welcome .actions button{margin:0;width:auto;flex:1;min-width:105px;padding:11px 8px}
 #welcome #welcome-go{background:#6544cc;color:white;border-color:transparent}
 #welcome #welcome-go:hover{background:#5132af}
+#quit-app{padding:9px 18px;background:var(--soft);flex:none}#stopped p{margin-top:12px;color:var(--muted)}
+
+/* The overview has a fixed number of previews. Long lists live in their own layer. */
+#activity-slot{min-width:0}
+#activity-open{display:none}
+#activity-dialog{width:min(600px,96vw);padding:18px}
+#activity-dialog .plot{padding:0;box-shadow:none;border:0;height:min(50dvh,300px)}
+#activity-dialog .head{margin-bottom:0}
+#activity-dialog>.head{margin-bottom:18px}
+.plot .head{gap:7px}
+.plot .head h2{margin-right:auto}
+.plot .head button{padding:5px;color:var(--accent);font-size:13px;gap:3px;height:auto;width:auto;margin:0;background:transparent}
+.plot .head button svg{width:15px;height:15px}
+.plot .head button:hover{background:var(--soft)}
+#directory{width:min(520px,94vw);padding-bottom:20px}
+#directory[open]{display:flex;flex-direction:column;max-height:85dvh}
+#directory .head{margin-bottom:3px}
+#directory-period{font-size:13px}
+#filter{margin:16px 0 0;width:100%;padding:11px 14px}
+#results{min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-8px;padding-inline:8px}
+#results .row{padding-block:11px}
+#results .row:focus-visible{outline-offset:-1px}
+#back{color:var(--accent);padding:3px 0;margin-bottom:11px}
+.badge img,.detail-logo{width:28px;height:28px;object-fit:contain;flex:none}
+.badge:has(img),.detail-logo{background:#fff;box-shadow:inset 0 0 0 1px #26204514}
+.detail-logo{width:38px;height:38px;padding:5px;border-radius:12px}
+main .ranking{display:flex;flex-direction:column;padding-bottom:clamp(10px,1.7dvh,20px)}
+main .ranking .list{display:grid;flex:1;align-content:start;margin-top:6px}
+main .ranking .list:has(.empty){align-content:center}
+main .empty{padding:12px;max-width:320px;margin:auto}
+main .row{padding:clamp(5px,calc(3dvh - 13px),16px) 0;gap:6px 12px}
+main .head button{white-space:nowrap}
+#est{margin-top:2px}
+@media(min-width:741px) {
+ .nav{height:clamp(54px,8.4dvh,78px)}
+ .intro{margin:clamp(10px,calc(6dvh - 26px),36px) 0 clamp(10px,2dvh,26px)}
+ main{gap:clamp(12px,2.1dvh,22px);grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shell{max-width:1184px}
+ .hero,.plot{height:clamp(200px,32dvh,300px)}
+ .card{padding:clamp(14px,calc(5dvh - 17px),28px) clamp(14px,2vw,28px)}
+ .hero-wheel{width:min(41cqw,25dvh,220px);height:auto;aspect-ratio:1}
+ #kpi-total{margin-top:clamp(6px,calc(5dvh - 24px),20px);font-size:clamp(32px,min(13cqw,8.4dvh),72px)}
+ footer{margin:clamp(9px,2dvh,22px) 0 0;padding-bottom:8px}
+}
+@media(min-width:741px) and (max-width:920px) {
+ .shell{padding:0 16px}
+ .hero{gap:5px}
+ .hero-wheel{width:40cqw}
+ #breakdown{padding:10px;font-size:12px}
+ #breakdown svg:last-child,.plot h2 svg{display:none}
+ .plot h2{font-size:16px}
+ .plot .head>span{font-size:11px}
+ .bars{margin-left:39px}
+ .share{display:none}
+ .head{gap:5px}
+}
+@media(max-height:740px) {
+ .nav{height:54px}
+ .intro{margin:10px 0 12px}
+ h1{font-size:26px}
+ #sub{margin-top:1px;font-size:13px}
+ #ranges button{padding:7px 13px}
+ .hero,.plot{height:clamp(184px,32dvh,228px)}
+ .hero{gap:8px}
+ .bars{margin-top:30px}
+ .card{padding-block:13px;border-radius:20px}
+ #kpi-total{margin-top:7px;font-size:min(13cqw,8dvh)}
+ #kpi-total-sub{margin-top:3px}
+ #breakdown{padding:8px 10px}
+ main .ranking{padding-bottom:9px}
+ main .row{padding-block:5px}
+ main .list{margin-top:3px}
+ footer{margin:9px 0 0;padding-bottom:4px}
+}
+@media(max-height:639px){main .ranking li:nth-child(n+3){display:none}}
+@media(max-height:555px){main .ranking li:nth-child(n+2){display:none}}
+@media(max-width:740px),(max-height:489px){
+ #activity-slot{display:none}
+ #activity-open{display:flex;justify-content:flex-start;background:var(--surface);border:1px solid var(--line);gap:8px;min-height:42px;padding-inline:12px}
+ #activity-open small{margin-left:auto}
+ #activity-open svg{color:var(--accent)}
+ main{gap:10px}
+ .nav{height:54px}
+ .intro{margin:12px 0;gap:10px}
+ h1{font-size:24px;letter-spacing:-.8px}
+ #sub{margin-top:1px;font-size:12px}
+ #ranges button{padding:6px 9px;font-size:12px}
+ .hero{height:clamp(165px,25dvh,217px);padding:14px 18px}
+ .hero-wheel{width:min(40cqw,21dvh);height:auto;aspect-ratio:1}
+ #kpi-total,#kpi-total.long{font-size:clamp(28px,min(12cqw,6.5dvh),55px);margin-top:6px}
+ #kpi-total-sub{font-size:12px;margin-top:3px}
+ #breakdown{padding:8px 10px;font-size:12px}
+ .ranking.card{padding:10px 16px}
+ main .ranking .list{margin-top:2px}
+ main .ranking h2{font-size:16px}
+ main .row{padding-block:5px;gap:4px 9px}
+ main .badge{height:32px;width:32px;border-radius:10px}
+ main .badge img{width:23px;height:23px}
+ main .ranking .row{grid-template-columns:32px minmax(0,1fr) auto}
+ main .ranking li:nth-child(n+3){display:none}
+ footer{margin:9px 0 0;font-size:11px;gap:5px;padding-bottom:4px}
+ .plot .head h2 svg{display:none}
+ .plot .head h2{font-size:15px}
+ .plot .head>span{font-size:10px}
+}
+@media(max-width:740px) and (max-height:766px){
+ main .ranking li:nth-child(n+2){display:none}
+ .intro h1{display:none}
+ .intro{align-items:stretch;gap:4px}
+ #sub{text-align:center}
+ #est{display:none}
+}
+@media(max-width:420px){
+ .shell{padding-inline:10px}
+ .hero{padding-inline:14px;gap:4px}
+ .hero-wheel{width:min(38cqw,20dvh)}
+ #breakdown svg{display:none}
+ .hero h2{font-size:14px;gap:5px}
+ #activity-dialog .plot .head{flex-wrap:wrap}
+ #activity-dialog .bars{margin-left:37px}
+ #activity-dialog .col span{font-size:9px}
+ .controls{gap:3px}
+ .brand{gap:5px;font-size:17px}
+ .brand img{width:25px;height:25px}
+ footer span{gap:2px}
+ footer{font-size:10px}
+}
+@media(max-width:740px) and (max-height:600px),(max-height:489px){
+ .intro>div,main .ranking .list,#est,footer{display:none}
+ .hero{height:155px}
+ #breakdown{margin-top:auto;padding:6px 9px}
+ .nav{height:46px}
+ .intro{margin:6px 0}
+ .intro nav{width:100%}
+ .intro nav button{flex:1}
+ main{gap:6px;grid-template-columns:minmax(0,1fr)}
+ .ranking.card{padding-block:6px}
+ #kpi-total,#kpi-total.long{font-size:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .badge img{transition:transform .2s ease}
+ .row:hover .badge img{transform:scale(1.04)}
+}

@@ -6,7 +6,7 @@ import threading
 import time
 from contextlib import closing
 from datetime import date, datetime
-from . import config, __version__
+from . import config, logos, __version__
 from .classify import BROWSERS
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,7 +29,7 @@ def make_server(port, store, tracker, reports, widget=None):
         def log_message(self, *args):
             pass
 
-        def _send(self, code, body=b"", kind="application/json"):
+        def _send(self, code, body=b"", kind="application/json", request_icon=False):
             self.send_response(code)
             self.send_header("Content-Type", kind if kind.startswith("image/") else kind + "; charset=utf-8")
             self.send_header("Connection", "close")
@@ -43,6 +43,8 @@ def make_server(port, store, tracker, reports, widget=None):
             # The page may only talk to this server: no outside requests possible.
             self.send_header("Content-Security-Policy",
                              "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
+            if request_icon:
+                self.send_header("X-Wellbeing-Icon", "1")
             self.end_headers()
             if body is not None:
                 self.wfile.write(body)
@@ -140,6 +142,7 @@ def make_server(port, store, tracker, reports, widget=None):
                     extension_connected=report_age is not None,
                     store_domains=store_domains,
                 )
+                store.add_logos(ext_data, tracker.cfg)
                 return self._json(ext_data)
             if url.path == "/api/summary":
                 name = parse_qs(url.query).get("range", ["today"])[0]
@@ -150,10 +153,7 @@ def make_server(port, store, tracker, reports, widget=None):
                     data.update(version=__version__, status=tracker.status, paused=tracker.paused,
                                 extension_connected=bool(reports.recent()), site_source=tracker.site_source,
                                 current_app=tracker.current_app)
-                for item in data["apps"]:
-                    icon = tracker.icons.get(item["name"])
-                    if icon:
-                        item["icon"] = icon
+                store.add_logos(data, tracker.cfg)
                 if hasattr(self.server, "startup_status"):
                     data["startup"] = self.server.startup_status()
                 if widget is not None:
@@ -161,27 +161,42 @@ def make_server(port, store, tracker, reports, widget=None):
                 return self._json(data)
             self._send(404)
 
-        def do_POST(self):
+        def _allow_icon(self, browser, domain):
+            return (browser in BROWSERS and browser != "firefox.exe" and not tracker.paused
+                    and browser not in tracker.cfg.get("ignored_apps", ())
+                    and tracker.cfg.get("store_domains", True) and not config.excluded(domain, tracker.cfg)
+                    and "." in domain and re.fullmatch(r"[a-z0-9._-]{1,253}", domain))
+
+        def _authorize_post(self):
             if not self._local():
-                return self._send(403)
+                return False
             origin = self.headers.get("Origin", "")
             own = f"http://{self.headers.get('Host')}"
             extension = re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
             if (self.headers.get_all("X-Wellbeing") != ["1"]
                     or len(self.headers.get_all("Origin", [])) != 1):
-                return self._send(403)
-            if self.path == "/api/tab":
+                return False
+            if self.path in ("/api/tab", "/api/favicon"):
                 if not extension:
-                    return self._send(403)
+                    return False
             elif origin != own and not (extension and self.path == "/api/pause"):
-                return self._send(403)
+                return False
+            return True
+
+        def do_POST(self):
+            # Drain a bounded body before closing the socket. On Windows, leaving
+            # POST data unread can turn a 403 into a connection reset.
+            authorized = self._authorize_post()
             try:
                 if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) != 1:
                     return self._send(400)
                 length = int(self.headers["Content-Length"])
-                if not 0 <= length <= (65536 if self.path == "/api/settings" else 10000):
+                limit = {"/api/settings": 65536, "/api/favicon": 24576}.get(self.path, 10000)
+                if not 0 <= length <= limit:
                     return self._send(413)
                 raw = self.rfile.read(length)
+                if not authorized:
+                    return self._send(403)
                 if len(raw) != length:
                     return self._send(400)
                 body = json.loads(raw)
@@ -192,6 +207,11 @@ def make_server(port, store, tracker, reports, widget=None):
                         return self._send(400)
                     tracker.set_paused(body["paused"])
                     return self._json({"paused": tracker.paused})
+                if self.path == "/api/quit" and hasattr(self.server, "quit_app"):
+                    if body != {"confirm": "QUIT"}:
+                        return self._send(400)
+                    self.server.quit_app()
+                    return self._json({"quitting": True})
                 if self.path == "/api/startup" and hasattr(self.server, "set_startup"):
                     if type(body.get("enabled")) is not bool:
                         return self._send(400)
@@ -201,6 +221,20 @@ def make_server(port, store, tracker, reports, widget=None):
                         return self._send(400)
                     widget.set_visible(body["visible"])
                     return self._json({"visible": widget.visible})
+                if self.path == "/api/favicon":
+                    browser, domain = body["browser"], body["domain"]
+                    if not isinstance(domain, str) or not isinstance(browser, str):
+                        return self._send(400)
+                    png = logos.decode_favicon(body["png"])
+                    with tracker.state_lock:
+                        report = reports.recent(browser)
+                        if (not self._allow_icon(browser, domain) or not report or report[2] != domain
+                                or report[4] or report[5]):
+                            return self._send(403)
+                        # Never persist an inactive/unmatched tab. Only the foreground
+                        # tracking tick can commit a logo alongside its saved domain.
+                        tracker.pending_icons[browser] = (domain, png)
+                    return self._send(204)
                 if self.path == "/api/tab":
                     private, audio = body.get("incognito", False), body.get("audible", False)
                     if type(private) is not bool or type(audio) is not bool:
@@ -217,16 +251,22 @@ def make_server(port, store, tracker, reports, widget=None):
                     if is_test:
                         return self._send(204)
                     with tracker.state_lock:
+                        pending = tracker.pending_icons.get(browser)
+                        if pending and (private or pending[0] != domain):
+                            del tracker.pending_icons[browser]
+                        request_icon = (not private and self._allow_icon(browser, domain)
+                                        and browser not in tracker.pending_icons and not store.has_favicon(domain))
                         if not tracker.paused:
                             reports.put(title.replace("\u200b", "").strip(), domain, audio, private,
                                         config.excluded(domain, tracker.cfg), browser)
-                    return self._send(204)
+                    return self._send(204, request_icon=request_icon)
                 if self.path == "/api/settings":
                     patch = config.validate(body)
                     with tracker.state_lock:
                         config.update(tracker.cfg, **patch)
                         tracker.pruned = None
                         reports.clear()
+                        tracker.pending_icons.clear()
                         tracker._stop("starting")
                     return self._json({"saved": True})
                 if self.path == "/api/export":
@@ -244,6 +284,9 @@ def make_server(port, store, tracker, reports, widget=None):
                         return self._send(400)
                     with tracker.state_lock:
                         store.prune(cutoff)
+                        tracker.pending_icons.clear()
+                        tracker.icon_attempts.clear()
+                        reports.clear()
                         tracker._stop("paused" if tracker.paused else "starting")
                     return self._json({"deleted": True})
             except (ValueError, KeyError, TypeError, OverflowError, RecursionError):

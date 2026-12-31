@@ -166,6 +166,36 @@ class ServerTests(Base):
             with e:
                 return e.code
 
+    def test_extension_icon_requires_a_matched_saved_tab(self):
+        from wellbeing.logos import fallback
+        ext = {"Origin": "chrome-extension://" + "a"*32, "X-Wellbeing": "1"}
+        own = {"Origin": f"http://127.0.0.1:{self.port}", "X-Wellbeing": "1"}
+        tab = dict(browser="chrome.exe", domain="music.example", title="Song")
+        body = dict(browser=tab["browser"], domain=tab["domain"],
+                    png=fallback("site","youtube.com").split(",")[1])
+        self.assertEqual(self.code("/api/favicon", body, ext), 403)
+        for patch in (dict(ignored_domains=["music.example"]), dict(store_domains=False),
+                      dict(ignored_apps=["chrome.exe"])):
+            self.tracker.cfg = dict(CFG, **patch)
+            self.assertEqual(self.code("/api/tab", tab, ext), 204)
+            self.assertEqual(self.code("/api/favicon", body, ext), 403)
+        self.tracker.cfg = dict(CFG)
+        self.assertEqual(self.code("/api/tab", dict(tab, incognito=True), ext), 204)
+        self.assertEqual(self.code("/api/favicon", body, ext), 403)
+        self.assertEqual(self.code("/api/tab", tab, ext), 204)
+        self.assertEqual(self.code("/api/favicon", body, own), 403)
+        self.assertEqual(self.code("/api/favicon", dict(body,png="not a png"), ext), 400)
+        self.assertEqual(self.code("/api/favicon", body, ext), 204)
+        self.run_for(2)
+        self.assertFalse(self.store.has_favicon(tab["domain"]))
+        self.sys.window = ("chrome.exe", "Song - Google Chrome", "")
+        self.run_for(2)
+        self.assertTrue(self.store.has_favicon(tab["domain"]))
+        self.tracker.set_paused(True)
+        self.assertEqual(self.code("/api/favicon", body, ext), 403)
+        self.assertEqual(self.code("/api/delete", dict(confirm="DELETE",before="all"), own), 200)
+        self.assertFalse(self.store.has_favicon(tab["domain"]))
+
     def test_access_rules(self):
         own = f"http://127.0.0.1:{self.port}"
         tab = {"title": "x", "domain": "x.com"}
@@ -217,7 +247,11 @@ class ServerTests(Base):
         self.assertEqual(self.code("/api/startup", {"enabled": "false"}, headers), 400)
         self.assertEqual(self.code("/api/startup", {"enabled": False}, headers), 200)
         self.assertEqual(changes, [False])
-        for path in ("/api/settings", "/api/delete", "/api/export", "/api/widget", "/api/startup"):
+        self.server.quit_app = lambda: changes.append("quit")
+        self.assertEqual(self.code("/api/quit", {}, headers), 400)
+        self.assertEqual(self.code("/api/quit", {"confirm": "QUIT"}, headers), 200)
+        self.assertEqual(changes, [False, "quit"])
+        for path in ("/api/quit", "/api/settings", "/api/delete", "/api/export", "/api/widget", "/api/startup"):
             self.assertEqual(self.code(path, {}, {"Origin": own}), 403)
             self.assertEqual(self.code(path, {}, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 403)
 

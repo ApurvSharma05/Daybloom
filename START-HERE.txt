@@ -1,11 +1,11 @@
-Digital Wellbeing 1.6.0   |   Windows x64
+Digital Wellbeing 1.7.0   |   Windows x64
 
 1. Extract this entire folder somewhere permanent, for example under your own
    Documents folder. The EXE includes its own Python 3.14 runtime.
 2. If another copy is running, choose Quit on its tray icon first. For a backup,
    copy %LOCALAPPDATA%\Wellbeing\activity.db and config.json after quitting.
    Keep any activity.db-wal and activity.db-shm files with the database.
-3. Run Wellbeing-1.6.0.exe normally. The dashboard opens at http://127.0.0.1:8765.
+3. Run Wellbeing-1.7.0.exe normally. The dashboard opens at http://127.0.0.1:8765.
    This build is unsigned. If Windows blocks it, keep security controls enabled.
 4. Check Start with Windows in Settings. The welcome screen shows sign-in
    registration on first use in this browser. Existing opt-outs are
@@ -14,9 +14,12 @@ Digital Wellbeing 1.6.0   |   Windows x64
    your next sign-in. Sign-in should not open a browser.
 5. Optional website tracking: use the browser's extensions page to reload the
    original updated extension folder or load this unpacked extension folder.
-   Keep just one copy enabled. Use version 1.6.0 for both components.
-   The extension tells the dashboard about the active tab via localhost only.
-6. Check Pause and Resume, then toggle the widget. Quit stops the service.
+   Keep just one copy enabled. Use version 1.7.0 for both components.
+   The extension reads cached favicons for matched websites. Reload the
+   extension and make sure it is enabled after updating. Tab reports and
+   icons are sent to the desktop app via localhost only.
+6. Check Pause and Resume, then toggle the widget. Use Settings > Quit or right-click the widget
+   and select Quit Wellbeing to stop tracking.
    A second launch opens the existing dashboard if this version is running.
 
 Data stays in %LOCALAPPDATA%\Wellbeing. The database and exports are plaintext.

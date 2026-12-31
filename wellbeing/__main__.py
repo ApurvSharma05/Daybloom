@@ -86,6 +86,8 @@ def main():
 
     def fetch_widget_summary():
         data = store.widget_summary()
+        data["apps"] = data["apps"][:3]
+        store.add_logos(data, cfg)
         data["status"] = tracker.status
         data["paused"] = tracker.paused
         data["current_app"] = tracker.current_app
@@ -136,6 +138,11 @@ def main():
 
     server.set_startup = set_startup
     server.startup_status = startup_status
+    def quit_app(icon=None, item=None):
+        tracker.stop_event.set()
+        widget.stop()
+
+    server.quit_app = widget.quit_app = quit_app
     http_thread = threading.Thread(target=server.serve_forever, daemon=True)
     worker = threading.Thread(target=tracker.run, daemon=True)
     http_thread.start()
@@ -151,10 +158,6 @@ def main():
     def toggle_autostart(icon, item):
         set_startup()
 
-    def quit_app(icon, item):
-        tracker.stop_event.set()
-        widget.stop()
-
     menu = pystray.Menu(
         pystray.MenuItem("Open dashboard", lambda: webbrowser.open(url), default=True),
         pystray.MenuItem("Show desktop widget", toggle_widget,
@@ -169,6 +172,9 @@ def main():
 
     def watch(icon):
         # Keeps the tray icon & checkmarks in sync with dashboard and widget actions.
+        if tracker.stop_event.is_set():
+            icon.stop()
+            return
         icon.visible = True
         shown_paused = False
         shown_startup = startup_status()
@@ -195,8 +201,17 @@ def main():
             if changed:
                 icon.update_menu()
 
+    def run_tray():
+        try:
+            icon.run(setup=watch)
+        except Exception:
+            logging.exception("Windows tray unavailable. Use the dashboard to quit.")
+
+    # pystray creates a setup thread that waits indefinitely if Windows
+    # denies creation of its hidden window. Inherit daemon status for both.
+    tray_thread = threading.Thread(target=run_tray, name="Wellbeing tray", daemon=True)
     try:
-        icon.run_detached(setup=watch)
+        tray_thread.start()
         if "--silent" not in sys.argv:
             webbrowser.open(url)
         widget.run()
@@ -206,6 +221,7 @@ def main():
             icon.stop()
         except Exception:
             logging.exception("Tray cleanup failed")
+        tray_thread.join(timeout=2)
         server.shutdown()
         http_thread.join()
         server.server_close()

@@ -25,14 +25,69 @@ function showDetails(target) {
 }
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("breakdown").onclick = () => { if (data) showDetails($("split")); };
-$("inspect").onclose = () => { selected = null; if (data) render(); };
-const expanded = new Set();
+$("inspect").onclose = () => { selected = null; if (data) donut(); };
+let directoryKey = "apps", weeklyHours = false;
+const directory = $("directory");
+const activity = $("activity-dialog");
 for (const key of ["apps", "sites"]) {
   $("more-" + key).onclick = () => {
-    if (expanded.has(key)) expanded.delete(key);
-    else expanded.add(key);
-    if (data) render();
+    if (!data) return;
+    directoryKey = key;
+    $("filter").value = "";
+    renderDirectory();
+    showDetails(directory);
+    $("results").scrollTop = 0;
   };
+}
+$("filter").oninput = () => { renderDirectory(); $("results").scrollTop = 0; };
+$("activity-open").onclick = () => {
+  if (!data) return;
+  activity.append($("activity-plot"));
+  showDetails(activity);
+};
+activity.onclose = () => $("activity-slot").append($("activity-plot"));
+$("show-hours").onclick = () => { weeklyHours = true; switchPlot(); $("show-days").focus(); };
+$("show-days").onclick = () => { weeklyHours = false; switchPlot(); $("show-hours").focus(); };
+function switchPlot() {
+  const days = range === "week" && !weeklyHours;
+  $("hours-card").hidden = days;
+  $("days-card").hidden = !days;
+  $("show-days").hidden = range !== "week";
+  $("activity-text").textContent = days ? "Daily activity" : $("hours-title").textContent;
+  $("activity-caption").textContent = $(days ? "avg-label" : "peak").textContent;
+}
+
+function rankedItem(key, item, i) {
+  const app = key === "apps";
+  const hue = app ? color(item.name) : "var(--s" + ((i+1)%6+1) + ")";
+  const li = row(item.name + (item.estimated ? " *" : ""), item.seconds, data[key][0].seconds,
+    hue, () => select(app ? "app" : "site", item.name), false, data.total);
+  const badge = el("span", {className: "badge", textContent: Array.from(item.name.trim())[0]?.toUpperCase() || "?"});
+  badge.style.setProperty("--badge", hue);
+  badge.setAttribute("aria-hidden", "true");
+  if (item.icon?.startsWith("data:image/png;base64,")) {
+    const image = el("img", {alt: ""});
+    image.onload = () => badge.replaceChildren(image);
+    image.src = item.icon;
+  }
+  li.firstChild.prepend(badge);
+  return li;
+}
+function renderDirectory() {
+  if (!data) return;
+  const key = directoryKey, all = data[key];
+  const label = key === "apps" ? "apps" : "websites";
+  $("directory-title").textContent = "All " + label;
+  $("directory-period").textContent = $("sub").textContent + " · " + fmt(data.total) + " screen time";
+  const field = $("filter");
+  field.placeholder = "Search " + all.length + " " + label;
+  const query = field.value.trim().toLocaleLowerCase();
+  const rows = [];
+  all.forEach((item, i) => {
+    if (item.name.toLocaleLowerCase().includes(query)) rows.push(rankedItem(key, item, i));
+  });
+  list("results", rows, "No matching " + label);
+  $("estimate-key").hidden = !all.some(item => item.estimated);
 }
 
 function fmt(s) {
@@ -61,6 +116,8 @@ function tip(node, text) {
   node.addEventListener("mouseleave", () => $("tip").hidden = true);
 }
 function select(type, key) {
+  if (!data) return;
+  $("back").hidden = !(directory.open || $("split").open || activity.open);
   selected = {type, key};
   detail();
   showDetails($("inspect"));
@@ -150,7 +207,7 @@ function renderHero() {
   $("kpi-total-sub").textContent = heroDefaultSub();
   $("kpi-total-sub").title = $("kpi-total-sub").textContent;
   $("breakdown").disabled = !data.total;
-  $("hours-card").classList.toggle("wide", range === "week");
+
   $("diagnostics").textContent = "127.0.0.1:8765 \u00b7 " + (data.extension_connected ? "Recent tab report" : "No recent tab report");
   heroWheel();
 }
@@ -240,9 +297,10 @@ function detail() {
       title = item ? `${selected.key} · ${fmt(item.seconds)}` : selected.key;
       const fill = selected.type === "app" ? color(selected.key) : "var(--s1)";
       if (item) rows = item.titles.map(([n, s]) => row(n, s, item.titles[0][1], fill, null, false, item.seconds));
-      if (item && !rows.length && selected.type === "app") {
+      if (item && !rows.length) {
         $("detail-caption").textContent = "Time by hour";
-        const hours = data.hours.map((h, i) => [hourLabel(i), h[item.name]]).filter(([,n]) => typeof n === "number" && n > 0);
+        const totals = selected.type === "app" ? data.hours.map(h => h[item.name]) : (item.hours || []);
+        const hours = totals.map((n, i) => [hourLabel(i), n]).filter(([,n]) => typeof n === "number" && n > 0);
         const max = Math.max(1, ...hours.map(([, n]) => n));
         rows = hours.map(([hour,n]) => row(hour, n, max, fill, null, false, item.seconds));
       }
@@ -253,6 +311,10 @@ function detail() {
     }
   }
   $("detail-title").textContent = title;
+  if (selected?.type === "site" || selected?.type === "app") {
+    const entry = data[selected.type + "s"].find(x => x.name === selected.key);
+    if (entry?.icon) $("detail-title").prepend(el("img", {src: entry.icon, className: "detail-logo", alt: ""}));
+  }
 
   list("detail", rows, empty);
 }
@@ -387,34 +449,16 @@ function render() {
   donut();
   if (selected) detail();
 
-  document.querySelector("main").classList.toggle("expanded", expanded.size > 0);
   for (const key of ["apps", "sites"]) {
-    const all = data[key], app = key === "apps", type = app ? "app" : "site";
-    const more = $("more-" + key);
+    const all = data[key];
     $(key + "-count").textContent = String(all.length);
-    more.hidden = all.length <= 5;
-    more.textContent = expanded.has(key) ? "Show less" : "View all";
-    more.setAttribute("aria-expanded", String(expanded.has(key)));
-    const items = expanded.has(key) ? all : all.slice(0,5);
-    list(key, items.map((item, i) => {
-      const hue = app ? color(item.name) : "var(--s" + ((i+1)%6+1) + ")";
-      const li = row(item.name + (item.estimated ? " *" : ""), item.seconds, all[0].seconds,
-        hue, () => select(type, item.name), false, data.total);
-      const button = li.firstChild;
-      const badge = el("span", {className:"badge",textContent:Array.from(item.name.trim())[0]?.toUpperCase() || "?"});
-      badge.style.setProperty("--badge", hue);
-      badge.setAttribute("aria-hidden", "true");
-      if (app && item.icon?.startsWith("data:image/png;base64,")) {
-        const image = el("img", {alt: "", width: 25, height: 25});
-        image.onload = () => badge.replaceChildren(image);
-        image.src = item.icon;
-      }
-      button.prepend(badge);
-      return li;
-    }), app ? "Your most-used apps will appear here." :
-      "No websites recorded. Use the browser extension to see your sites.");
+    $("more-" + key).hidden = !all.length;
+    list(key, all.slice(0,3).map((item, i) => rankedItem(key, item, i)),
+      key === "apps" ? "Your most-used apps will appear here." :
+      "Use the browser extension to see website activity.");
   }
-  $("est").hidden = !data.sites.some(s => s.estimated);
+  if (directory.open && !$("inspect").open) renderDirectory();
+  $("est").hidden = !data.sites.slice(0,3).some(s => s.estimated);
 
   $("hours-title").textContent = range === "week" ? "Hours across the week" : "Hourly activity";
   const hourTotals = data.hours.map(h => Object.values(h).reduce((a, b) => a + b, 0));
@@ -438,7 +482,7 @@ function render() {
     };
   }), false);
 
-  $("days-card").hidden = range !== "week";
+
   if (range === "week") {
     const avg = data.days.length ? data.total / data.days.length : 0;
     $("avg-label").textContent = "Avg " + fmt(avg) + " / day";
@@ -454,10 +498,12 @@ function render() {
       };
     }), true);
   }
+  switchPlot();
 }
 
 let requestId = 0;
 async function load() {
+  if ($("stopped").open) return;
   const wanted = range, current = ++requestId;
   try {
     const response = await fetch("/api/summary?range=" + wanted, {redirect:"error", signal:AbortSignal.timeout(7000)});
@@ -467,7 +513,7 @@ async function load() {
     data = JSON.parse(text);
     if (text !== lastRender) {
       const focus = document.activeElement;
-      const list = focus.closest("#apps, #sites, #hours, #days, #legend");
+      const list = focus.closest("#apps, #sites, #hours, #days, #legend, #results");
       const index = list ? Array.from(list.querySelectorAll("button")).indexOf(focus) : -1;
       lastRender = text;
       render();
@@ -487,7 +533,7 @@ async function load() {
 
 $("ranges").onclick = e => {
   if (!e.target.dataset.range) return;
-  range = e.target.dataset.range; expanded.clear(); selected = null; lastRender = ""; load();
+  range = e.target.dataset.range; weeklyHours = false; selected = null; lastRender = ""; load();
 };
 
 async function changeState(button, path, body) {
@@ -601,5 +647,19 @@ async function removeHistory(before) {
     load();
   } catch (err) { feedback("Deletion failed. Choose today or an earlier date."); }
 }
+$("quit-app").onclick = async () => {
+  if (!confirm("Quit Wellbeing? Tracking will stop and the widget will close. Unsaved settings will be lost.")) return;
+  $("quit-app").disabled = true;
+  try {
+    await localPost("quit", {confirm: "QUIT"});
+    ++requestId;
+    dialog.close();
+    $("stopped").showModal();
+  } catch {
+    feedback("Couldn't confirm shutdown. Check the Windows tray.");
+    $("quit-app").disabled = false;
+  }
+};
+$("stopped").oncancel = event => event.preventDefault();
 $("prune").onclick = () => removeHistory($("cutoff").value);
 $("erase").onclick = () => removeHistory("all");

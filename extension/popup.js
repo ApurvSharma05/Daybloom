@@ -38,9 +38,9 @@ function fmtAge(ms) {
 
 function extVersion() {
   try {
-    return chrome.runtime.getManifest?.().version || "1.6.0";
+    return chrome.runtime.getManifest?.().version || "1.7.0";
   } catch {
-    return "1.6.0";
+    return "1.7.0";
   }
 }
 
@@ -97,6 +97,12 @@ function setHeroTotal(secondsOrNull) {
 function setPill(mode, label) {
   $("pill").className = `pill ${mode}`;
   $("pill-text").textContent = label;
+}
+
+function showLogo(node, icon) {
+  if (typeof icon !== "string" || !icon.startsWith("data:image/png;base64,")) return;
+  const image = el("img", {src: icon, alt: "", className: "logo-img"});
+  image.onload = () => node.replaceChildren(image);
 }
 
 function setActiveBadge(kind, label) {
@@ -189,6 +195,9 @@ function renderActiveCard(tabInfo, summary) {
   if (tabInfo.kind === "site") {
     const domain = tabInfo.domain;
     setActiveBadge("site", domain);
+    if (summary?.current_domain === domain && summary.store_domains !== false) {
+      showLogo($("active-initial"), summary.current_icon);
+    }
     $("tab-domain").textContent = domain;
     if (summary && summary.store_domains === false) {
       $("active-caption").textContent = "Website saving is off";
@@ -276,6 +285,7 @@ function renderRanking(summary) {
       const hue = paused ? "var(--other)" : SERIES[i % SERIES.length];
       const badge = el("span", { className: "badge", textContent: Array.from(name.trim())[0]?.toUpperCase() || "?" });
       badge.style.setProperty("--badge", hue);
+      showLogo(badge, item.icon);
       badge.setAttribute("aria-hidden", "true");
       const fill = el("span", { className: "fill" });
       fill.style.width = `${Math.max(0, Math.min(100, (sec / maxSec) * 100))}%`;

@@ -22,17 +22,17 @@
 
 ## Get started
 
-1. Look for **`Wellbeing-1.6.0-Windows-x64.zip`** under [GitHub Releases](https://github.com/ApurvSharma05/wellbeing-tracker/releases). If you have the source ZIP, follow [Run from source](#run-from-source).
+1. Look for **`Wellbeing-1.7.0-Windows-x64.zip`** under [GitHub Releases](https://github.com/ApurvSharma05/wellbeing-tracker/releases). If you have the source ZIP, follow [Run from source](#run-from-source).
 2. Extract the **whole folder** somewhere permanent, such as `Documents\Wellbeing`. Keep the bundled `extension` folder alongside the app.
-3. Run **`Wellbeing-1.6.0.exe`**. It includes Python 3.14 and opens your [local dashboard](http://127.0.0.1:8765). The build is unsigned. Keep Windows security protections enabled if it blocks the file.
+3. Run **`Wellbeing-1.7.0.exe`**. It includes Python 3.14 and opens your [local dashboard](http://127.0.0.1:8765). The build is unsigned. Keep Windows security protections enabled if it blocks the file.
 
-**Closing the dashboard leaves tracking running.** Right-click the tray icon to pause, show the widget, or quit. Wellbeing registers **Start with Windows** on first launch unless you've opted out. Sign-in starts it quietly without opening a browser. Change it in **Settings → Start with Windows** or the tray menu. The welcome screen shows the registration status once per browser profile. Windows can still disable startup, so check the tray after your next sign-in.
+**Closing the dashboard leaves tracking running.** Choose **Settings → Quit** on the dashboard or right-click the widget and select **Quit Wellbeing** to stop tracking. Closing the widget only hides it. The tray menu also offers pause, show widget, and quit. Wellbeing registers **Start with Windows** on first launch unless you've opted out. Sign-in starts it quietly without opening a browser. Change it in **Settings → Start with Windows** or the tray menu. The welcome screen shows the registration status once per browser profile. Windows can still disable startup, so check the tray after your next sign-in.
 
 ## Explore your day
 
-The dashboard shows Windows icons for apps seen since launch, with initials as a fallback. Icons stay in memory.
+Your overview fits one desktop screen. It shows screen time, the activity chart and short previews of your most-used apps and sites. **View all** opens a searchable list. Pick a result for its details, then use **Back** to keep your search. On smaller windows, select **Hourly activity** or **Daily activity** to open the chart.
 
-Select an hour to see which apps filled it. Switch to **Last 7 days** to compare days against your daily average, then select a day to see its breakdown. Open any app or website for details.
+Select an hour to see which apps filled it. Switch to **Last 7 days** to compare days against your daily average, then select a day to see its breakdown. Switch to **Hours** to see the hourly pattern across the week. Open any app or website for details.
 
 <table>
   <tr>
@@ -73,6 +73,8 @@ The desktop app works on its own. By default, it records browser time without id
 <details>
 <summary>How site matching works and why a website might be missing</summary>
 
+The extension requests Chromium’s `favicon` permission to use icons already in the browser. It checks the local tracker before sharing a small icon. It never fetches the remote favicon URL. On upgrade, reload the extension and check that it is enabled.
+
 The extension sends the ordinary active tab's title, hostname, and audio state to the local tracker. It keeps no tab history in extension storage. The tracker matches the foreground browser window against a recent report, valid for up to 75 seconds. Identical titles, multiple windows, and browser variants can make matches ambiguous.
 
 Check **Save website domains**, confirm the extension is enabled, and reload it after updates. Keep only one copy enabled. Firefox has no companion extension. Optional title-based estimates appear with an asterisk and can expose private page names.
@@ -93,6 +95,8 @@ These are the default thresholds. Controller input alone does not reset the idle
 ## Privacy and data
 
 Wellbeing runs offline with no telemetry or cloud sync. The dashboard listens only on `127.0.0.1:8765`. Activity lives in `%LOCALAPPDATA%\Wellbeing\activity.db` (SQLite) and preferences in `config.json`. Use **Open data folder** in the tray to find them.
+
+Windows app icons and matched website favicons are cached in the same database, with a combined 20 MiB limit on image bytes. Icons are omitted from exports and removed when the last associated session is deleted. Private and excluded sites never add icons. If an icon is unavailable, Wellbeing uses a bundled logo or an initial. [Logo credits](wellbeing/web/brands/NOTICE.txt) · [License](wellbeing/web/brands/LICENSE.txt)
 
 **History and exports are unencrypted.** Other programs running as your Windows user can read them. Window titles are off by default on new installs. Turning off **Save website domains** also suppresses browser titles.
 

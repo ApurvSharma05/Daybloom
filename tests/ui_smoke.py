@@ -19,11 +19,14 @@ def main():
         db = Store(Path(tmp)/"test.db")
         now = time.time()
         db.add(now-90, now, "Test", "Demo", "", False)
+        for i in range(8):
+            db.add(now-30, now, "Studio " + str(i), "", "site" + str(i) + ".example", False)
+        db.add(now-50, now, "Spotify", "", "youtube.com", False)
         reports = TabReports()
         tracker = Tracker(db, None, reports, config.load())
         from wellbeing.icons import app_icon
         import sys
-        tracker.icons["Test"] = app_icon(sys.executable)
+        db.save_icon("app", "Test", app_icon(sys.executable))
         server = make_server(0, db, tracker, reports)
         startup = {"state": "registered"}
         server.startup_status = lambda: startup["state"]
@@ -33,6 +36,8 @@ def main():
             return startup["state"]
 
         server.set_startup = change_startup
+        stopped = threading.Event()
+        server.quit_app = stopped.set
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
@@ -61,6 +66,15 @@ def main():
                 page.locator("#startup-note").filter(has_text="Registered").wait_for()
                 page.click("#close-settings")
                 assert page.eval_on_selector(".mascot", "img => img.naturalWidth > 0")
+                page.wait_for_selector("#sites .badge img")
+                page.click("#more-sites")
+                assert page.locator("#results .row").count() == 9
+                page.fill("#filter","YOUTuBe")
+                page.click("#results button")
+                assert page.inner_text("#detail-caption") == "Time by hour"
+                page.click("#back")
+                assert page.input_value("#filter") == "YOUTuBe"
+                page.keyboard.press("Escape")
                 page.click("#breakdown")
                 page.click("#legend button")
                 page.wait_for_selector("#inspect")
@@ -76,12 +90,25 @@ def main():
                 assert not tracker.paused
                 page.click('[data-range="week"]')
                 page.wait_for_selector("#days-card")
+                page.click("#show-hours")
+                assert page.is_visible("#hours-card") and not page.is_visible("#days-card")
+                page.click("#show-days")
+                for width,height in ((1366,648),(1280,720),(1024,600),(820,640),(740,640),(390,800),(320,568)):
+                    page.set_viewport_size(dict(width=width,height=height))
+                    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight"), (width,height)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.click("#activity-open")
+                page.click("#days .col")
+                page.click("#back")
+                page.click("#activity-dialog [data-close]")
+                page.set_viewport_size(dict(width=1280,height=800))
                 page.click('[data-range="today"]')
                 page.wait_for_selector("#days-card", state="hidden")
                 for width in (1280, 960, 820, 700, 390, 320):
                     page.set_viewport_size({"width": width, "height": 800})
                     assert page.eval_on_selector("#kpi-total small", "e => getComputedStyle(e).display === 'inline'")
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight"), width
                     page.click("#settings-btn")
                     page.wait_for_selector("#preferences")
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -119,6 +146,13 @@ def main():
                 page.click("#erase")
                 page.get_by_text("History deleted.", exact=False).wait_for()
                 assert not db.between(0, 1e12)
+                page.once("dialog", lambda d: d.dismiss())
+                page.click("#quit-app")
+                assert not stopped.is_set()
+                page.once("dialog", lambda d: d.accept())
+                page.click("#quit-app")
+                page.wait_for_selector("#stopped[open]")
+                assert stopped.is_set()
                 assert not errors, errors
                 browser.close()
                 print("Chrome dashboard smoke test passed")

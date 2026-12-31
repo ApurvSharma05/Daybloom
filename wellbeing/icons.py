@@ -1,5 +1,4 @@
 """Read a local executable's large icon without persisting its path."""
-import base64
 import ctypes as c
 from ctypes import wintypes as w
 from io import BytesIO
@@ -52,7 +51,7 @@ def app_icon(path):
             return None
         out = BytesIO()
         image.save(out, "PNG")
-        return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+        return out.getvalue()
     except (OSError, ValueError):
         logging.debug("App icon unavailable")
         return None

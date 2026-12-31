@@ -13,7 +13,8 @@ log = logging.getLogger(__name__)
 class Tracker:
     def __init__(self, store, system, reports, cfg, clock=time.time):
         self.store, self.system, self.reports, self.cfg = store, system, reports, cfg
-        self.icons = {}
+        self.icon_attempts = {}
+        self.pending_icons = {}
         self.clock = clock
         self.paused = False
         self.status = "starting"
@@ -33,6 +34,7 @@ class Tracker:
             self.paused = value
             if value:
                 self.reports.clear()
+                self.pending_icons.clear()
                 self._stop("paused")
             elif self.status == "paused":
                 self._stop("starting")
@@ -49,6 +51,7 @@ class Tracker:
             if self.pruned != (today, days):
                 cutoff = datetime.combine(today - timedelta(days=days-1), datetime.min.time())
                 self.store.prune(cutoff.timestamp())
+                self.icon_attempts.clear()
                 self.pruned = (today, days)
         previous, self.last_tick = self.last_tick, now
         # A long gap means sleep or hibernation: never count it.
@@ -96,6 +99,7 @@ class Tracker:
                 if self.last_present:
                     away_since = max(away_since, self.last_present)
                 self.store.trim_after(away_since, self.first_row)
+                self.icon_attempts.clear()
             return self._stop("idle")
 
         # When audio stops, earlier passive credit remains valid even if the
@@ -112,11 +116,16 @@ class Tracker:
             self.current = (key, self.store.add(start, now, *key))
             if self.first_row is None:
                 self.first_row = self.current[1]
-        if len(window) > 3 and app not in self.icons:
+        if len(window) > 3 and app not in self.icon_attempts:
             from .icons import app_icon
-            if len(self.icons) >= 128:
-                self.icons.pop(next(iter(self.icons)))
-            self.icons[app] = app_icon(window[3])
+            if len(self.icon_attempts) >= 128:
+                self.icon_attempts.pop(next(iter(self.icon_attempts)))
+            self.icon_attempts[app] = True
+            self.store.save_icon("app", app, app_icon(window[3]))
+        if source == "extension" and exe in self.pending_icons:
+            host, png = self.pending_icons.pop(exe)
+            if site == host:
+                self.store.save_icon("site", host, png)
         self.site_source = source
         self.current_app = app
         self.current_site = site

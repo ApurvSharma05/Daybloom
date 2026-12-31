@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Digital Wellbeing")]
 [assembly: AssemblyProduct("Digital Wellbeing")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 
 class Launcher {
     [STAThread]

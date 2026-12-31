@@ -365,3 +365,5 @@ input[type="checkbox"]:checked::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.logo-img{width:21px;height:21px;display:block;object-fit:contain}#active-initial .logo-img{width:26px;height:26px}
+.badge:has(.logo-img){background:white;box-shadow:inset 0 0 0 1px #24234612}

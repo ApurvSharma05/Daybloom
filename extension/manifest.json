@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "Digital Wellbeing — local only",
   "short_name": "Wellbeing",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Reports active tab metadata to your local Digital Wellbeing tracker on 127.0.0.1:8765. Nothing leaves your PC.",
-  "permissions": ["tabs", "alarms", "storage"],
+  "permissions": ["tabs", "alarms", "storage", "favicon"],
   "host_permissions": ["http://127.0.0.1:8765/*"],
   "incognito": "spanning",
   "icons": {

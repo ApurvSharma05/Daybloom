@@ -17,7 +17,7 @@ def main():
         def __init__(self, name, image, title, menu):
             self.title, self.menu = title, menu
 
-        def run_detached(self, setup):
+        def run(self, setup):
             self.worker = threading.Thread(target=setup, args=(self,))
             self.worker.start()
 
@@ -40,8 +40,19 @@ def main():
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             with opener.open(f"http://127.0.0.1:{port}/api/summary", timeout=2) as res:
                 checked.append((res.status, icons[-1].title))
+            if len(checked) == 2:
+                origin = f"http://127.0.0.1:{port}"
+                request = urllib.request.Request(origin + "/api/quit", b'{"confirm":"QUIT"}',
+                    {"Origin": origin, "X-Wellbeing": "1", "Content-Type": "application/json"})
+                with opener.open(request, timeout=2) as res:
+                    assert res.status == 200 and b"quitting" in res.read()
+                return
+        except Exception:
+            checked.clear()
+            raise
         finally:
-            icons[-1].menu.items[-1](icons[-1])
+            if len(checked) != 2:
+                icons[-1].menu.items[-1](icons[-1])
 
     def create_root():
         root = tk()
@@ -63,7 +74,7 @@ def main():
                 app.main()
                 assert len(checked) == i + 1
                 assert checked[-1][0] == 200 and checked[-1][1].startswith("Today:"), checked
-                print("Tray quit and HTTP cycle", i+1, "passed")
+                print(("Tray" if i == 0 else "Dashboard"), "quit and HTTP cycle", i+1, "passed")
         finally:
             logging.shutdown()
 

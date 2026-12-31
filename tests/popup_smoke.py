@@ -1,18 +1,20 @@
 """Render real popup assets in Chrome across all UI states and capture screenshots."""
 import os
 from pathlib import Path
+from wellbeing.logos import fallback
 from playwright.sync_api import sync_playwright
 
 OUT = Path(os.environ.get("WELLBEING_POPUP_SHOTS", "")) if os.environ.get("WELLBEING_POPUP_SHOTS") else None
 
 SAMPLE_SUMMARY = {
-    "version": "1.6.0",
+    "version": "1.7.0",
     "total": 26340,
     "status": "active",
     "paused": False,
     "site_source": "extension",
     "current_app": "Brave",
     "current_domain": "youtube.com",
+    "current_icon": fallback("site", "youtube.com"),
     "current_domain_seconds": 5040,
     "current_private": False,
     "current_excluded": False,
@@ -23,12 +25,12 @@ SAMPLE_SUMMARY = {
     "apps_count": 5,
     "sites_count": 4,
     "apps": [
-        {"name": "Visual Studio Code", "seconds": 7920},
+        {"name": "Visual Studio Code", "seconds": 7920, "icon": fallback("app", "VS Code")},
         {"name": "Spotify", "seconds": 6180},
         {"name": "Brave", "seconds": 5760},
     ],
     "sites": [
-        {"name": "youtube.com", "seconds": 5040, "estimated": False},
+        {"name": "youtube.com", "seconds": 5040, "icon": fallback("site","youtube.com"), "estimated": False},
         {"name": "reddit.com", "seconds": 2580, "estimated": False},
         {"name": "github.com", "seconds": 1320, "estimated": False},
     ],
@@ -67,13 +69,13 @@ def run_case(browser, name, theme, tab, summary, offline=False, malformed=False,
             create: () => {{}},
           }},
           runtime: {{
-            getManifest: () => ({{ version: "1.6.0" }}),
+            getManifest: () => ({{ version: "1.7.0" }}),
             sendMessage: async (msg) => {{
               if (msg?.type === "diagnostics") {{
                 return {{
                   connected: !offline,
                   paused: Boolean(state?.paused),
-                  serviceVersion: offline ? "" : "1.6.0",
+                  serviceVersion: offline ? "" : "1.7.0",
                   lastReportAt: Date.now() - 3000,
                   lastHeartbeatAt: Date.now() - 18000,
                   lastError: offline ? "Desktop tracker offline" : "",
@@ -125,6 +127,8 @@ def main():
         # 1. Light & Dark active website
         p = run_case(browser, "01_light_active", "light", active_tab, SAMPLE_SUMMARY, shot=True)
         assert p.locator("#active-initial").is_visible()
+        p.wait_for_selector("#active-initial img")
+        p.wait_for_selector("#rank-list img")
         assert not p.locator("#active-icon").is_visible()
         assert p.locator("#pill-text").inner_text() == "Tracking"
         assert p.locator("#tab-domain").inner_text() == "youtube.com"
@@ -133,6 +137,7 @@ def main():
         # Verify Websites | Apps tab toggle
         p.click("#tab-apps")
         assert "Visual Studio Code" in p.locator("#rank-list").inner_text()
+        p.wait_for_selector("#rank-list img")
         p.click("#tab-sites")
         assert "youtube.com" in p.locator("#rank-list").inner_text()
         # Verify Pause/Resume round-trip

@@ -102,6 +102,26 @@ async function getActiveTab() {
   }
 }
 
+// The tab's favicon URL may be remote. Use it only as a presence flag.
+// _favicon is private to the extension and uses the browser's existing cache.
+async function shareIcon(tab, body, serial, signal) {
+  if (!tab?.favIconUrl || tab.incognito || !body.domain || !/^https?:\/\//i.test(tab.url)) return;
+  const local = new URL(chrome.runtime.getURL("/_favicon/"));
+  local.searchParams.set("pageUrl", tab.url);
+  local.searchParams.set("size", "32");
+  const icon = await fetch(local.href, {redirect: "error", signal});
+  if (!icon.ok) return;
+  const bytes = new Uint8Array(await icon.arrayBuffer());
+  if (!bytes.length || bytes.length > 16384 || serial !== sequence) return;
+  const png = btoa(String.fromCharCode(...bytes));
+  if (!png.startsWith("iVBORw0KGgo")) return;
+  await fetch(ENDPOINT + "/api/favicon", {
+    method: "POST", redirect: "error", signal,
+    headers: {"X-Wellbeing": "1", "Content-Type": "application/json"},
+    body: JSON.stringify({domain: body.domain, browser: body.browser, png}),
+  });
+}
+
 async function report(opts = {}) {
   const force = Boolean(opts && opts.force);
   const n = ++sequence;
@@ -174,6 +194,10 @@ async function report(opts = {}) {
       diag.lastError = "";
       diag.lastMethod = incognito ? "private" : (body.domain ? "extension" : "none");
       setToolbarIcon("active");
+      if (!incognito && n === sequence && res.headers?.get("X-Wellbeing-Icon") === "1") {
+        // Icon failure must never interrupt reporting on browsers without _favicon.
+        await shareIcon(tab, body, n, controller.signal).catch(() => {});
+      }
       return { ok: true, status: res.status };
     }
     diag.lastError = `Report rejected (HTTP ${res.status})`;
@@ -255,12 +279,13 @@ chrome.tabs.onActivated.addListener(() => {
 chrome.tabs.onUpdated.addListener((_id, change, tab) => {
   if (!tab || !tab.active) return;
   if (
+    change.favIconUrl !== undefined ||
     change.title !== undefined ||
     change.url !== undefined ||
     change.audible !== undefined ||
     change.status === "complete"
   ) {
-    report();
+    report({force: Boolean(change.favIconUrl)});
   }
 });
 
