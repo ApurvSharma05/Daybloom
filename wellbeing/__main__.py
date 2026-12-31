@@ -9,7 +9,7 @@ import json
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from . import config
+from . import PRODUCT_NAME, config
 from .classify import TabReports
 from .server import make_server
 from .storage import Store
@@ -88,9 +88,22 @@ def main():
         data = store.widget_summary()
         data["apps"] = data["apps"][:3]
         store.add_logos(data, cfg)
-        data["status"] = tracker.status
-        data["paused"] = tracker.paused
-        data["current_app"] = tracker.current_app
+        with tracker.state_lock:
+            status = tracker.status
+            paused = tracker.paused
+            current_app = tracker.current_app if (not paused and status == "active") else ""
+        data["status"] = status
+        data["paused"] = paused
+        data["current_app"] = current_app
+        if current_app:
+            matched = next((a.get("icon") for a in data["apps"] if a["name"] == current_app), None)
+            if matched:
+                data["current_app_icon"] = matched
+            else:
+                tmp = {"apps": [{"name": current_app}]}
+                store.add_logos(tmp, cfg)
+                if tmp["apps"][0].get("icon"):
+                    data["current_app_icon"] = tmp["apps"][0]["icon"]
         return data
 
     def set_paused(val):
@@ -116,7 +129,7 @@ def main():
 
     migrate = (getattr(sys, "wellbeing_exe", None) and winapi.autostart_enabled()
                and winapi.autostart_command_value() != autostart_command())
-    if (not cfg["startup_configured"] or migrate) and "--silent" not in sys.argv:
+    if migrate and "--silent" not in sys.argv:
         try:
             register_startup(winapi)
             config.update(cfg, startup_configured=True)
@@ -145,8 +158,11 @@ def main():
     server.quit_app = widget.quit_app = quit_app
     http_thread = threading.Thread(target=server.serve_forever, daemon=True)
     worker = threading.Thread(target=tracker.run, daemon=True)
+    hotkey = threading.Thread(target=winapi.widget_shortcut, args=(lambda: cfg["widget_shortcut"],
+                              widget.toggle_visible, tracker.stop_event), daemon=True)
     http_thread.start()
     worker.start()
+    hotkey.start()
 
     def toggle_pause(icon, item):
         tracker.set_paused(not tracker.paused)
@@ -168,7 +184,7 @@ def main():
         pystray.MenuItem("Open data folder", lambda: os.startfile(config.DATA_DIR)),
         pystray.MenuItem("Quit", quit_app),
     )
-    icon = pystray.Icon("wellbeing", icon_image(False), "Digital Wellbeing", menu)
+    icon = pystray.Icon("wellbeing", icon_image(False), PRODUCT_NAME, menu)
 
     def watch(icon):
         # Keeps the tray icon & checkmarks in sync with dashboard and widget actions.
@@ -209,7 +225,7 @@ def main():
 
     # pystray creates a setup thread that waits indefinitely if Windows
     # denies creation of its hidden window. Inherit daemon status for both.
-    tray_thread = threading.Thread(target=run_tray, name="Wellbeing tray", daemon=True)
+    tray_thread = threading.Thread(target=run_tray, name=f"{PRODUCT_NAME} tray", daemon=True)
     try:
         tray_thread.start()
         if "--silent" not in sys.argv:
@@ -226,6 +242,7 @@ def main():
         http_thread.join()
         server.server_close()
         worker.join()
+        hotkey.join(timeout=2)
         with store.lock:
             store.db.close()
 

@@ -1,0 +1,20 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "eclipse",
+  "name": "Eclipse",
+  "description": "Near-black surfaces with a citrus highlight.",
+  "surface": "#101211",
+  "ink": "#f5f7ee",
+  "muted": "#b6c2ad",
+  "accent": "#c3ef76",
+  "border": "#333a31",
+  "hover": "#242e20",
+  "hero": [
+    "#181d16",
+    "#212a1a",
+    "#2b3622"
+  ],
+  "opacity": 1.0,
+  "glass": false
+}

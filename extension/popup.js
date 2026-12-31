@@ -3,6 +3,7 @@
 const ENDPOINT = "http://127.0.0.1:8765";
 const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
 const $ = (id) => document.getElementById(id);
+const extension = globalThis.browser || globalThis.chrome;
 
 let rankMode = "sites"; // default to Websites inside the browser extension
 let paused = false;
@@ -38,9 +39,9 @@ function fmtAge(ms) {
 
 function extVersion() {
   try {
-    return chrome.runtime.getManifest?.().version || "1.7.0";
+    return extension.runtime.getManifest?.().version || "1.9.0";
   } catch {
-    return "1.7.0";
+    return "1.9.0";
   }
 }
 
@@ -50,6 +51,7 @@ function browserId() {
   if (ua.includes("Edg/")) return "msedge.exe";
   if (ua.includes("OPR/")) return "opera.exe";
   if (ua.includes("Vivaldi/")) return "vivaldi.exe";
+  if (ua.includes("Firefox/")) return "firefox.exe";
   return "chrome.exe";
 }
 
@@ -74,6 +76,41 @@ function parseTabInfo(tab) {
   } catch {
     return { kind: "unknown", label: "Unknown website", domain: "", audible: Boolean(tab.audible) };
   }
+}
+
+function drawWheel(summary) {
+  const chart = $("usage-chart"), logo = $("wheel-logo");
+  const total = Math.max(0, Number(summary?.total) || 0);
+  const apps = total ? (summary.apps || []).slice(0, 3) : [];
+  const labels = [];
+  chart.replaceChildren();
+  logo.replaceChildren();
+  let used = 0;
+  function segment(seconds, stroke, name) {
+    const share = total ? Math.min(1 - used, Math.max(0, seconds / total)) : 1;
+    if (!(share > 0)) return;
+    const circle = document.createElementNS(chart.namespaceURI, "circle");
+    const gap = share === 1 ? 0 : Math.min(1, share * 25);
+    const span = share * 100 - gap;
+    for (const [key, value] of Object.entries({
+      cx: 50, cy: 50, r: 42, pathLength: 100, transform: "rotate(-90 50 50)",
+      "stroke-dasharray": span + " " + (100 - span), "stroke-dashoffset": -used * 100 - gap / 2
+    })) circle.setAttribute(key, value);
+    circle.style.stroke = stroke;
+    chart.append(circle);
+    used += share;
+    if (total) labels.push(name + " " + fmt(seconds));
+  }
+  apps.forEach((item, i) => segment(item.seconds, paused ? "var(--other)" : SERIES[i], item.name));
+  if (used < .99999) segment(total * (1 - used), total ? "var(--other)" : "var(--line)", "Other");
+  if (apps.length) {
+    const badge = el("span", {textContent: Array.from(apps[0].name || "")[0]?.toUpperCase() || ""});
+    logo.replaceChildren(badge);
+    showLogo(badge, apps[0].icon);
+  }
+  const label = labels.join(", ") || (summary ? "No activity yet" : "Tracker offline");
+  chart.parentElement.setAttribute("aria-label", label);
+  chart.parentElement.title = label;
 }
 
 function setHeroTotal(secondsOrNull) {
@@ -252,7 +289,7 @@ function renderRanking(summary) {
     empty.hidden = false;
     $("empty-use").setAttribute("href", "#wifi-off");
     $("empty-title").textContent = "Desktop app offline";
-    $("empty-sub").textContent = "Open Wellbeing on Windows to reconnect";
+    $("empty-sub").textContent = "Open Daybloom on Windows to reconnect";
     return;
   }
 
@@ -277,7 +314,7 @@ function renderRanking(summary) {
 
   list.hidden = false;
   empty.hidden = true;
-  const maxSec = Math.max(1, ...items.map((x) => Number(x.seconds) || 0));
+  const maxSec = Math.max(1, summary.total);
   list.replaceChildren(
     ...items.map((item, i) => {
       const name = String(item.name || "Unknown") + (item.estimated ? " *" : "");
@@ -363,6 +400,7 @@ function applySummary(data) {
   const hero = document.querySelector(".hero");
   hero.classList.toggle("is-paused", paused);
   setHeroTotal(data.total);
+  drawWheel(data);
   if (paused) {
     setPill("paused", "Paused");
     $("hero-sub").textContent = "Tracking paused";
@@ -382,7 +420,7 @@ function applySummary(data) {
   renderActiveCard(lastTab || parseTabInfo(null), data);
   renderRanking(data);
   renderDiagnostics();
-  chrome.runtime.sendMessage({ type: "set_icon", state: paused ? "paused" : "active" }).catch(() => {});
+  extension.runtime.sendMessage({ type: "set_icon", state: paused ? "paused" : "active" }).catch(() => {});
 }
 
 function applyOffline() {
@@ -391,13 +429,14 @@ function applyOffline() {
   lastSummary = null;
   document.querySelector(".hero").classList.remove("is-paused");
   setHeroTotal(null);
+  drawWheel(null);
   $("hero-sub").textContent = "Tracker offline";
   setPill("offline", "Offline");
   updatePauseButton();
   renderActiveCard(lastTab || parseTabInfo(null), null);
   renderRanking(null);
   renderDiagnostics();
-  chrome.runtime.sendMessage({ type: "set_icon", state: "offline" }).catch(() => {});
+  extension.runtime.sendMessage({ type: "set_icon", state: "offline" }).catch(() => {});
 }
 
 async function fetchSummary() {
@@ -410,7 +449,7 @@ async function fetchSummary() {
       signal: AbortSignal.timeout(3000),
     });
     if (res.status === 404) {
-      // Seamless fallback when paired with Wellbeing 1.4.0.
+      // Seamless fallback when paired with Daybloom 1.4.0.
       res = await fetch(`${ENDPOINT}/api/summary?range=today`, {
         cache: "no-store",
         redirect: "error",
@@ -427,7 +466,7 @@ async function fetchSummary() {
 
 async function refreshDiagnostics() {
   try {
-    const res = await chrome.runtime.sendMessage({ type: "diagnostics" });
+    const res = await extension.runtime.sendMessage({ type: "diagnostics" });
     if (res && typeof res === "object") lastDiag = res;
   } catch {
     lastDiag = null;
@@ -438,8 +477,8 @@ async function refreshDiagnostics() {
 async function loadPrefs() {
   let stored = { appearance: "system", developerMode: false };
   try {
-    if (chrome.storage?.local?.get) {
-      stored = await chrome.storage.local.get({ appearance: "system", developerMode: false });
+    if (extension.storage?.local?.get) {
+      stored = await extension.storage.local.get({ appearance: "system", developerMode: false });
     }
   } catch {
     // Use defaults if storage is unavailable (e.g. minimal fixture).
@@ -454,8 +493,8 @@ async function loadPrefs() {
 
 async function savePref(patch) {
   try {
-    if (chrome.storage?.local?.set) {
-      await chrome.storage.local.set(patch);
+    if (extension.storage?.local?.set) {
+      await extension.storage.local.set(patch);
     }
   } catch {
     // Ignore storage write errors gracefully.
@@ -464,7 +503,7 @@ async function savePref(patch) {
 
 async function loadActiveTab() {
   try {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tabs = await extension.tabs.query({ active: true, currentWindow: true });
     lastTab = parseTabInfo(tabs && tabs[0]);
   } catch {
     lastTab = parseTabInfo(null);
@@ -487,16 +526,16 @@ async function init() {
   renderSkeleton();
   await loadPrefs();
   await loadActiveTab();
-  chrome.runtime.sendMessage({ type: "report" }).catch(() => {});
+  extension.runtime.sendMessage({ type: "report" }).catch(() => {});
   await fetchSummary();
   await refreshDiagnostics();
 }
 
 $("tab-sites").onclick = () => { rankMode = "sites"; renderRanking(lastSummary); };
 $("tab-apps").onclick = () => { rankMode = "apps"; renderRanking(lastSummary); };
-$("open-btn").onclick = () => { chrome.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
-$("view-all-btn").onclick = () => { chrome.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
-$("full-settings-btn").onclick = () => { chrome.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
+$("open-btn").onclick = () => { extension.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
+$("view-all-btn").onclick = () => { extension.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
+$("full-settings-btn").onclick = () => { extension.tabs.create({ url: `${ENDPOINT}/` }); window.close(); };
 $("settings-btn").onclick = () => showView("settings");
 $("back-btn").onclick = () => showView("main");
 
@@ -525,7 +564,7 @@ $("pause-btn").onclick = async () => {
       body: JSON.stringify({ paused: !paused }),
     });
     if (!res.ok) throw new Error("Denied");
-    if (paused) chrome.runtime.sendMessage({ type: "report", force: true }).catch(() => {});
+    if (paused) extension.runtime.sendMessage({ type: "report", force: true }).catch(() => {});
   } catch {
     // Re-fetching summary below keeps state truthful.
   }
@@ -538,7 +577,7 @@ $("reconnect-btn").onclick = async () => {
   fb.textContent = "Reconnecting…";
   fb.hidden = false;
   try {
-    await chrome.runtime.sendMessage({ type: "report", force: true });
+    await extension.runtime.sendMessage({ type: "report", force: true });
   } catch {
     // Ignore message error.
   }
@@ -552,7 +591,7 @@ $("test-report-btn").onclick = async () => {
   fb.textContent = "Sending synthetic test report…";
   fb.hidden = false;
   try {
-    const res = await chrome.runtime.sendMessage({ type: "test_report" });
+    const res = await extension.runtime.sendMessage({ type: "test_report" });
     fb.textContent = res?.ok ? "Test report accepted (no real data saved)." : "Test report failed.";
   } catch {
     fb.textContent = "Could not reach extension background worker.";

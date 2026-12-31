@@ -8,11 +8,17 @@ import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from PIL import Image
+from firefox_extension import write_firefox_zip
 
-version = runpy.run_path("wellbeing/__init__.py")["__version__"]
+metadata = runpy.run_path("wellbeing/__init__.py")
+version = metadata["__version__"]
+product = metadata["PRODUCT_NAME"]
 if sys.version_info[:2] != (3, 14) or platform.machine().lower() not in ("amd64", "x86_64"):
     raise SystemExit("Build with 64-bit CPython 3.14 on Windows")
-if json.loads(Path("extension/manifest.json").read_text())["version"] != version:
+manifest = json.loads(Path("extension/manifest.json").read_text())
+if manifest["short_name"] != product:
+    raise SystemExit("Extension product name mismatch")
+if manifest["version"] != version:
     raise SystemExit("Extension version mismatch")
 if f'AssemblyVersion("{version}.0")' not in Path("packaging/Launcher.cs").read_text():
     raise SystemExit("Launcher version mismatch")
@@ -23,11 +29,13 @@ out = Path("dist")
 work = Path("build")
 out.mkdir(exist_ok=True)
 work.mkdir(exist_ok=True)
-icon = work / "Wellbeing.ico"
+icon = work / f"{product}.ico"
 Image.open("extension/icons/icon128.png").save(icon, sizes=[(s,s) for s in (16,24,32,48,64,128)])
 payload = work / "runtime.zip"
 
 def tree(folder, target, skip=()):
+    if not folder.is_dir():
+        raise SystemExit(f"Missing runtime directory: {folder}")
     for root, dirs, files in os.walk(folder):
         dirs[:] = [name for name in dirs if name not in skip and name != "__pycache__"]
         for name in files:
@@ -42,33 +50,42 @@ with ZipFile(payload, "w", ZIP_DEFLATED, compresslevel=6) as z:
     tree(base/"DLLs", "DLLs")
     for name in ("tcl8", "tcl8.6", "tk8.6"):
         tree(base/"tcl"/name, "tcl/"+name)
-    for name in ("PIL", "pystray"):
+    for name in ("PIL", "pystray", "cryptography", "cffi", "pycparser"):
         tree(site/name, "Lib/site-packages/"+name)
     z.write(site / "six.py", "Lib/site-packages/six.py")
-    for prefix in ("six", "pystray", "pillow"):
+    binaries = list(site.glob("_cffi_backend*.pyd"))
+    if not binaries:
+        raise SystemExit("Missing native cffi backend")
+    for binary in binaries:
+        z.write(binary, "Lib/site-packages/" + binary.name)
+    for prefix in ("six", "pystray", "pillow", "cryptography", "cffi", "pycparser"):
         for folder in site.glob(prefix+"-*.dist-info"):
             tree(folder, "Lib/site-packages/"+folder.name)
     for f in Path("wellbeing").glob("*.py"):
         z.write(f)
     tree(Path("wellbeing/web"), "wellbeing/web")
+    tree(Path("wellbeing/widget_themes"), "wellbeing/widget_themes")
     z.write("packaging/bootstrap.py", "bootstrap.py")
     z.write("tests/__init__.py")
     z.write("tests/windows_smoke.py")
 compiler = Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-exe = out/f"Wellbeing-{version}.exe"
+exe = out/f"{product}-{version}.exe"
 subprocess.run([str(compiler), "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
                 "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
                 "/reference:System.Windows.Forms.dll", "/win32icon:"+str(icon),
                 "/resource:"+str(payload)+",runtime.zip", "/out:"+str(exe), str(Path("packaging/Launcher.cs"))], check=True)
 print(exe, exe.stat().st_size)
 
-bundle = out/f"Wellbeing-{version}-Windows-x64.zip"
-ext_bundle = out/f"Wellbeing-Extension-{version}.zip"
+bundle = out/f"{product}-{version}-Windows-x64.zip"
+ext_bundle = out/f"{product}-Extension-{version}.zip"
 ext_files = sorted(p for p in Path("extension").rglob("*") if p.is_file())
 with ZipFile(bundle, "w", ZIP_DEFLATED) as z:
     z.write(exe, exe.name)
     z.write("START-HERE.txt")
-    z.write("README.md")
+    for document in ("README.md", "ROADMAP.md", "docs/DAYBLOOM_V2.md", "docs/index.html", "docs/EVALUATION.md"):
+        z.write(document)
+    tree(Path("docs/images"), "docs/images")
+    z.write("PRIVACY.md")
     for filename in ("LICENSE.txt", "NOTICE.txt"):
         z.write(Path("wellbeing/web/brands") / filename, "logo-credits/" + filename)
     for item in ext_files:
@@ -85,3 +102,10 @@ with ZipFile(ext_bundle) as archive:
     if archive.testzip() is not None:
         raise RuntimeError("Damaged extension ZIP")
 print(ext_bundle, ext_bundle.stat().st_size)
+
+firefox_bundle = out/f"{product}-Firefox-{version}-development.zip"
+write_firefox_zip(Path("extension"), firefox_bundle)
+with ZipFile(firefox_bundle) as archive:
+    if archive.testzip() is not None:
+        raise RuntimeError("Damaged Firefox extension ZIP")
+print(firefox_bundle, firefox_bundle.stat().st_size)

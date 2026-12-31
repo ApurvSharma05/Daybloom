@@ -1,0 +1,20 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "blossom",
+  "name": "Blossom",
+  "description": "Petal pink and warm berry on porcelain.",
+  "surface": "#fffafd",
+  "ink": "#442331",
+  "muted": "#704458",
+  "accent": "#a02e55",
+  "border": "#f1d6df",
+  "hover": "#fce9ef",
+  "hero": [
+    "#fff2f6",
+    "#ffe6ef",
+    "#ffd9e4"
+  ],
+  "opacity": 1.0,
+  "glass": false
+}

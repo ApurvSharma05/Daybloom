@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 OUT = Path(os.environ.get("WELLBEING_POPUP_SHOTS", "")) if os.environ.get("WELLBEING_POPUP_SHOTS") else None
 
 SAMPLE_SUMMARY = {
-    "version": "1.7.0",
+    "version": "1.9.0",
     "total": 26340,
     "status": "active",
     "paused": False,
@@ -69,13 +69,13 @@ def run_case(browser, name, theme, tab, summary, offline=False, malformed=False,
             create: () => {{}},
           }},
           runtime: {{
-            getManifest: () => ({{ version: "1.7.0" }}),
+            getManifest: () => ({{ version: "1.9.0" }}),
             sendMessage: async (msg) => {{
               if (msg?.type === "diagnostics") {{
                 return {{
                   connected: !offline,
                   paused: Boolean(state?.paused),
-                  serviceVersion: offline ? "" : "1.7.0",
+                  serviceVersion: offline ? "" : "1.9.0",
                   lastReportAt: Date.now() - 3000,
                   lastHeartbeatAt: Date.now() - 18000,
                   lastError: offline ? "Desktop tracker offline" : "",
@@ -131,6 +131,9 @@ def main():
         p.wait_for_selector("#rank-list img")
         assert not p.locator("#active-icon").is_visible()
         assert p.locator("#pill-text").inner_text() == "Tracking"
+        assert p.locator("#usage-chart circle").count() == 4
+        assert p.locator("#wheel-logo img").is_visible()
+        assert p.evaluate("document.documentElement.scrollHeight <= 600")
         assert p.locator("#tab-domain").inner_text() == "youtube.com"
         assert p.locator("#active-seconds").inner_text() == "1h 24m"
         assert p.locator("#audio-chip").is_visible()

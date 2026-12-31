@@ -3,6 +3,12 @@ __pycache__/
 *.py[cod]
 *.db*
 config.json
+companion.json
+wellbeing-pairing.json
+wellbeing-history-backup.json
+wellbeing-pc-summary.json
+wellbeing-sessions.csv
+wellbeing-sessions.json
 *.log
 *.tmp
 dist/

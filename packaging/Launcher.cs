@@ -5,9 +5,9 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Digital Wellbeing")]
-[assembly: AssemblyProduct("Digital Wellbeing")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyTitle("Daybloom")]
+[assembly: AssemblyProduct("Daybloom")]
+[assembly: AssemblyVersion("1.9.0.0")]
 
 class Launcher {
     [STAThread]
@@ -54,11 +54,11 @@ class Launcher {
                 Directory.Delete(home, true);
             }
             if (code != 0 && !silent && !check)
-                MessageBox.Show("See the startup log in " + home, "Digital Wellbeing");
+                MessageBox.Show("See the startup log in " + home, "Daybloom");
             return code;
         } catch (Exception e) {
             try { File.WriteAllText(Path.Combine(home, "launcher.log"), e.ToString()); } catch {}
-            if (!silent && !check) MessageBox.Show(e.Message, "Digital Wellbeing");
+            if (!silent && !check) MessageBox.Show(e.Message, "Daybloom");
             return 1;
         }
     }

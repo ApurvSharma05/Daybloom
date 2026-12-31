@@ -4,6 +4,7 @@ const ENDPOINT = "http://127.0.0.1:8765";
 const HEARTBEAT_ALARM = "wellbeing-heartbeat";
 const FETCH_TIMEOUT_MS = 2000;
 const DEDUP_WINDOW_MS = 4000;
+const extension = globalThis.browser || globalThis.chrome;
 
 const ICONS = {
   active: { 16: "icons/icon16.png", 32: "icons/icon32.png" },
@@ -12,7 +13,7 @@ const ICONS = {
 };
 
 // Privacy rule: never persist browsing titles, URLs, domains, or legacy port keys.
-chrome.storage.local.remove(["lastState", "port"]).catch(() => {});
+extension.storage.local.remove(["lastState", "port"]).catch(() => {});
 
 let sequence = 0;
 let lastSentSig = "";
@@ -59,6 +60,8 @@ function browserName() {
     cachedBrowser = "opera.exe";
   } else if (ua.includes("Vivaldi/") || hasBrand("vivaldi")) {
     cachedBrowser = "vivaldi.exe";
+  } else if (ua.includes("Firefox/")) {
+    cachedBrowser = "firefox.exe";
   } else {
     cachedBrowser = "chrome.exe";
   }
@@ -85,17 +88,17 @@ function setToolbarIcon(state) {
   if (next === currentIconState) return;
   currentIconState = next;
   try {
-    if (chrome.action && typeof chrome.action.setIcon === "function") {
-      chrome.action.setIcon({ path: ICONS[next] }).catch(() => {});
+    if (extension.action && typeof extension.action.setIcon === "function") {
+      extension.action.setIcon({ path: ICONS[next] }).catch(() => {});
     }
   } catch {
-    // Ignore in environments without chrome.action (e.g. unit test mocks).
+    // Ignore in environments without extension.action (e.g. unit test mocks).
   }
 }
 
 async function getActiveTab() {
   try {
-    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const tabs = await extension.tabs.query({ active: true, lastFocusedWindow: true });
     return tabs && tabs.length ? tabs[0] : null;
   } catch {
     return null;
@@ -105,8 +108,9 @@ async function getActiveTab() {
 // The tab's favicon URL may be remote. Use it only as a presence flag.
 // _favicon is private to the extension and uses the browser's existing cache.
 async function shareIcon(tab, body, serial, signal) {
+  if (body.browser === "firefox.exe") return; // Chromium's private favicon cache has no Firefox equivalent.
   if (!tab?.favIconUrl || tab.incognito || !body.domain || !/^https?:\/\//i.test(tab.url)) return;
-  const local = new URL(chrome.runtime.getURL("/_favicon/"));
+  const local = new URL(extension.runtime.getURL("/_favicon/"));
   local.searchParams.set("pageUrl", tab.url);
   local.searchParams.set("size", "32");
   const icon = await fetch(local.href, {redirect: "error", signal});
@@ -257,26 +261,26 @@ async function sendTestReport() {
 }
 
 function ensureHeartbeat() {
-  if (chrome.alarms && typeof chrome.alarms.create === "function") {
-    chrome.alarms.create(HEARTBEAT_ALARM, { periodInMinutes: 0.5 });
+  if (extension.alarms && typeof extension.alarms.create === "function") {
+    extension.alarms.create(HEARTBEAT_ALARM, { periodInMinutes: 0.5 });
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+extension.runtime.onInstalled.addListener(() => {
   ensureHeartbeat();
   report({ force: true });
 });
 
-chrome.runtime.onStartup.addListener(() => {
+extension.runtime.onStartup.addListener(() => {
   ensureHeartbeat();
   report({ force: true });
 });
 
-chrome.tabs.onActivated.addListener(() => {
+extension.tabs.onActivated.addListener(() => {
   report();
 });
 
-chrome.tabs.onUpdated.addListener((_id, change, tab) => {
+extension.tabs.onUpdated.addListener((_id, change, tab) => {
   if (!tab || !tab.active) return;
   if (
     change.favIconUrl !== undefined ||
@@ -289,20 +293,20 @@ chrome.tabs.onUpdated.addListener((_id, change, tab) => {
   }
 });
 
-chrome.windows.onFocusChanged.addListener((windowId) => {
-  if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+extension.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId !== extension.windows.WINDOW_ID_NONE) {
     report();
   }
 });
 
-chrome.alarms.onAlarm.addListener((alarm) => {
+extension.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === HEARTBEAT_ALARM) {
     diag.lastHeartbeatAt = Date.now();
     report({ force: true });
   }
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+extension.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || typeof msg !== "object") return false;
   if (msg.type === "report") {
     report({ force: Boolean(msg.force) }).then(sendResponse);

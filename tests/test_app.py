@@ -99,6 +99,43 @@ class AggregationTests(Base):
         self.assertEqual(week["days"][-1]["apps"], [("Word", 5400.0)])
         self.assertEqual(week["days"][-2]["apps"], [("Word", 1800.0)])
 
+    def test_month_compares_through_same_local_time_across_new_year(self):
+        now = datetime(2027, 1, 2, 12)
+        for when, duration in ((datetime(2026, 12, 2, 11), 7200),
+                               (datetime(2026, 12, 3, 8), 1800),
+                               (datetime(2027, 1, 2, 11), 5400)):
+            self.store.add(when.timestamp(), when.timestamp() + duration, "Browser", "", "example.org", False)
+
+        month = summary(self.store, "month", now)
+        comparison = month["comparison"]
+        self.assertEqual((month["from"], month["to"], month["total"]), ("2027-01-01", "2027-01-02", 3600))
+        self.assertEqual((comparison["from"], comparison["to"], comparison["total"]),
+                         ("2026-12-01", "2026-12-02", 3600))
+        self.assertEqual(comparison["days"], [{"date": "2026-12-01", "seconds": 0},
+                                              {"date": "2026-12-02", "seconds": 3600}])
+        self.assertEqual(month["apps"][0]["change_seconds"], 0)
+        self.assertEqual(month["sites"][0]["change_seconds"], 0)
+
+    def test_month_totals_keep_days_without_a_match_in_leap_february(self):
+        for when, duration in ((datetime(2028, 2, 29, 10), 2400),
+                               (datetime(2028, 3, 29, 10), 1200),
+                               (datetime(2028, 3, 30, 10), 3600)):
+            self.store.add(when.timestamp(), when.timestamp() + duration, "Word", "", "", False)
+
+        month = summary(self.store, "month", datetime(2028, 3, 31, 9))
+        comparison = month["comparison"]
+        self.assertEqual((len(month["days"]), month["total"]), (31, 4800))
+        self.assertEqual((comparison["to"], comparison["current_to"]), ("2028-02-29", "2028-03-29"))
+        self.assertEqual((comparison["total"], comparison["current_total"]), (2400, 1200))
+        self.assertEqual(month["apps"][0]["change_seconds"], -1200)
+
+    def test_month_without_previous_history_omits_changes(self):
+        self.store.add(T0, T0 + 600, "Word", "", "", False)
+        month = summary(self.store, "month", datetime.fromtimestamp(T0 + 600))
+        self.assertEqual(month["total"], 600)
+        self.assertEqual(month["comparison"]["total"], 0)
+        self.assertNotIn("change_seconds", month["apps"][0])
+
 
 class WidgetTests(unittest.TestCase):
     def test_formatting_and_donut_render(self):

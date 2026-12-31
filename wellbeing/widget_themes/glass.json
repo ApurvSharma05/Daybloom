@@ -1,0 +1,16 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "glass",
+  "name": "Glass",
+  "description": "Frosted blue glass with white lettering and luminous edges.",
+  "surface": "#050709",
+  "ink": "#ffffff",
+  "muted": "#fafcff",
+  "accent": "#003e9c",
+  "border": "#72899f",
+  "hover": "#1a222d",
+  "hero": ["#041320", "#060d15", "#120c1d"],
+  "opacity": 0.88,
+  "glass": true
+}

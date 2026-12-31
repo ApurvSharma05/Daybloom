@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wellbeing</title>
+<title>Daybloom</title>
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
   <header class="hdr">
     <div class="brand">
       <img src="assets/logo.svg" alt="" width="26" height="26" class="logo">
-      <span class="brand-name">Wellbeing</span>
+      <span class="brand-name">Daybloom</span>
     </div>
     <div class="hdr-right">
       <span id="pill" class="pill"><i class="dot"></i><span id="pill-text">Checking</span></span>
@@ -42,8 +42,10 @@
   </header>
 
   <section class="hero" aria-label="Screen time today">
-    <div class="orb" aria-hidden="true"></div>
-    <img src="assets/cloud.webp" alt="" class="mascot">
+    <div class="usage-wheel" role="img" aria-label="Screen time by app">
+      <svg id="usage-chart" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <span id="wheel-logo" aria-hidden="true"></span>
+    </div>
     <div class="hero-content">
       <div class="hero-label">
         <svg class="ic sm"><use href="#monitor"></use></svg>
@@ -114,7 +116,7 @@
       </button>
       <span class="settings-title">Settings</span>
     </div>
-    <span class="ver-chip" id="hdr-ver">v1.7.0</span>
+    <span class="ver-chip" id="hdr-ver">v1.9.0</span>
   </header>
 
   <section class="card prefs-card">
@@ -148,7 +150,7 @@
 
     <div class="opt-row last">
       <span class="opt-text"><strong>Extension version</strong></span>
-      <span id="ext-version" class="mono muted">1.7.0</span>
+      <span id="ext-version" class="mono muted">1.9.0</span>
     </div>
   </section>
 
@@ -159,7 +161,7 @@
     </div>
     <dl class="diag-grid">
       <dt>Desktop version</dt><dd id="diag-desktop-ver">—</dd>
-      <dt>Extension version</dt><dd id="diag-ext-ver">1.7.0</dd>
+      <dt>Extension version</dt><dd id="diag-ext-ver">1.9.0</dd>
       <dt>Local endpoint</dt><dd class="mono">127.0.0.1:8765</dd>
       <dt>Last report</dt><dd id="diag-last-report">—</dd>
       <dt>Last heartbeat</dt><dd id="diag-heartbeat">—</dd>

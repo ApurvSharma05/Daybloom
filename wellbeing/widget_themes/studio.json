@@ -1,0 +1,16 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "studio",
+  "name": "Studio",
+  "description": "Warm paper, fine lines, and terracotta controls.",
+  "surface": "#fdf8ef",
+  "ink": "#32251f",
+  "muted": "#635044",
+  "accent": "#8c4c37",
+  "border": "#dccbb9",
+  "hover": "#f3e5d6",
+  "hero": ["#fff5e5", "#f8e8d1", "#f2d4b9"],
+  "opacity": 1.0,
+  "glass": false
+}

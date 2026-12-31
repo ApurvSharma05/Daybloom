@@ -7,6 +7,8 @@ from contextlib import contextmanager
 import threading
 from pathlib import Path
 
+from . import widget_themes
+
 DATA_DIR = Path(os.environ.get("WELLBEING_DATA")
                 or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Wellbeing")
 DB_PATH = DATA_DIR / "activity.db"
@@ -23,13 +25,15 @@ DEFAULTS = {
     "store_titles": False,
     "store_domains": True,
     "estimate_sites": False,
+    "widget_shortcut": False,
     "ignored_apps": [],
     "ignored_domains": [],
     "retention_days": 0,
     "startup_configured": False,
     "show_widget": True,         # Show floating desktop widget on launch
     "widget_always_on_top": False,
-    "widget_compact": False,
+    "widget_compact": True,
+    "widget_layout": None,       # "minimal", "compact", or "detailed"; None maps widget_compact
     "widget_opacity": 0.94,
     "widget_theme": "system",    # "system", "dark", or "light"
     "widget_x": None,
@@ -38,7 +42,7 @@ DEFAULTS = {
 
 
 
-FLAGS = {"store_titles", "store_domains", "estimate_sites"}
+FLAGS = {"store_titles", "store_domains", "estimate_sites", "widget_shortcut"}
 LIMITS = {"idle_minutes": 120, "passive_cap_minutes": 1440, "retention_days": 36500}
 LISTS = {"ignored_apps", "ignored_domains"}
 EDITABLE = FLAGS | LIMITS.keys() | LISTS
@@ -82,10 +86,15 @@ def _check_local(cfg):
         val = cfg[field]
         if val is not None and (type(val) is not int or abs(val) > 1_000_000):
             raise ValueError(field)
+    layout = cfg.get("widget_layout")
+    if layout is not None and layout not in ("minimal", "compact", "detailed"):
+        raise ValueError("widget_layout")
     opacity = cfg["widget_opacity"]
     if type(opacity) not in (int, float) or not .75 <= opacity <= 1:
         raise ValueError("widget_opacity")
-    if cfg["widget_theme"] not in ("dark", "light", "system"):
+    theme = cfg["widget_theme"]
+    if not widget_themes.valid_id(theme) or (theme not in widget_themes.BUILT_IN
+                                            and widget_themes.read(widget_themes.CATALOG, theme) is None):
         raise ValueError("widget_theme")
 
 
@@ -114,6 +123,9 @@ def load():
         if not isinstance(raw, dict):
             raise ValueError("Invalid config.json")
         cfg.update(raw)
+        if "widget_layout" not in raw:
+            # Preserve existing 1.8 layout preference when upgrading.
+            cfg["widget_layout"] = "compact" if bool(raw.get("widget_compact", False)) else "detailed"
         _check_local(cfg)
         cfg.update(validate({k: cfg[k] for k in EDITABLE}))
         if type(cfg["poll_seconds"]) not in (int, float) or not 0 < cfg["poll_seconds"] <= 60:

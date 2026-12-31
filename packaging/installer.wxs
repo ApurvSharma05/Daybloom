@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Daybloom Preview" Manufacturer="Daybloom" Version="$(var.ProductVersion)"
+      UpgradeCode="5D9E696C-81A6-4F98-8BBF-DC27F1D7550D" Scope="perUserOrMachine">
+    <SummaryInformation Description="Daybloom screen-time tracker for Windows" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer Daybloom preview is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Daybloom">
+        <Component Id="LauncherComponent" Guid="*">
+          <File Id="WellbeingLauncher" Source="$(var.Launcher)" Name="Daybloom.exe" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="WellbeingMenu" Name="Daybloom" Target="[#WellbeingLauncher]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\Wellbeing" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <ComponentGroup Id="SupportFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Assets)\**" />
+    </ComponentGroup>
+    <Feature Id="Wellbeing" Title="Daybloom" Level="1">
+      <ComponentRef Id="LauncherComponent" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentGroupRef Id="SupportFiles" />
+    </Feature>
+  </Package>
+</Wix>

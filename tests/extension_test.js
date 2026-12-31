@@ -31,7 +31,7 @@ function makeEnv(options = {}) {
   const iconCalls = [];
   const removedKeys = [];
   let tab = options.tab || { title: "Private name", url: "https://secret.example", audible: true, incognito: true };
-  let health = options.health || { app: "wellbeing", version: "1.7.0", paused: false };
+  let health = options.health || { app: "wellbeing", version: "1.9.0", paused: false };
   const sentList = [];
   let fetchDelay = 0;
 
@@ -131,7 +131,7 @@ function makeEnv(options = {}) {
   assert.ok(vm.runInContext("diag.lastHeartbeatAt", env.ctx) > 0);
 
   // 5. Paused state stops sending /api/tab and switches icon to paused.
-  env.setHealth({ app: "wellbeing", version: "1.7.0", paused: true });
+  env.setHealth({ app: "wellbeing", version: "1.9.0", paused: true });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 3);
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("paused16.png")));
@@ -148,7 +148,7 @@ function makeEnv(options = {}) {
   assert.equal(off.reason, "offline");
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("offline16.png")));
   env.setOffline(false);
-  env.setHealth({ app: "wellbeing", version: "1.7.0", paused: false });
+  env.setHealth({ app: "wellbeing", version: "1.9.0", paused: false });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 4);
 

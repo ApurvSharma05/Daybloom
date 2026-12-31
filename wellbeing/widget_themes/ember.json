@@ -1,0 +1,20 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "ember",
+  "name": "Ember",
+  "description": "Soft amber on a deep coffee background.",
+  "surface": "#291f1b",
+  "ink": "#fff3e8",
+  "muted": "#ddc2ae",
+  "accent": "#ffb779",
+  "border": "#503c32",
+  "hover": "#402d24",
+  "hero": [
+    "#352620",
+    "#422e24",
+    "#4b3226"
+  ],
+  "opacity": 1.0,
+  "glass": false
+}

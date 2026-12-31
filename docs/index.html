@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Understand screen time on your Windows PC with a private dashboard and desktop widget.">
+  <title>Daybloom for Windows</title>
+  <style>
+    :root{color-scheme:light dark;--page:light-dark(#f3f8f6,#101716);--card:light-dark(#ffffff,#192322);--ink:light-dark(#142523,#ecf6f4);--muted:light-dark(#526764,#b2c6c1);--line:light-dark(#d9e5e1,#344846);--accent:light-dark(#086855,#84dfc9);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink)}a{color:var(--accent)}
+    header,main,footer{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+    header,footer{display:flex;justify-content:space-between;align-items:center;padding-block:18px;gap:12px}
+    header{border-bottom:1px solid var(--line)}header strong{font-size:19px}nav{display:flex;gap:16px;flex-wrap:wrap}
+    nav a{text-decoration:none;font-size:14px}a:hover{text-decoration:underline}
+    .intro{padding-block:clamp(30px,7vw,82px) 32px;max-width:720px}
+    h1,h2,p{margin:0}h1{font-size:clamp(44px,7vw,82px);letter-spacing:-.065em;line-height:1.04;font-weight:680}
+    h2{font-size:22px;letter-spacing:-.025em;line-height:1.25}.intro p{color:var(--muted);font-size:clamp(17px,2.5vw,22px);max-width:570px;margin:18px 0 22px}
+    .button{display:inline-block;padding:10px 16px;background:var(--accent);color:var(--card);font-weight:650;border-radius:7px;text-decoration:none}
+    .product{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .product img{width:100%;height:auto;display:block}.product figcaption{padding:10px 14px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+    .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-block:38px;padding-block:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .features p,#privacy p{color:var(--muted);margin-top:8px}#privacy{max-width:720px;margin-bottom:26px}footer{font-size:13px;color:var(--muted)}
+    @media(max-width:650px){.features{grid-template-columns:1fr;gap:17px;margin-block:22px}footer{flex-wrap:wrap}}
+    .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+    .product label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;font-weight:600}
+    select{font:inherit;color:inherit;background:var(--page);border:1px solid var(--line);padding:4px 12px;border-radius:20px}
+    .product a{display:block}
+    #looks p{color:var(--muted);margin:6px 0 16px}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Daybloom</strong>
+    <nav aria-label="Page links"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="https://github.com/ApurvSharma05/wellbeing-tracker">GitHub</a></nav>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>See where your PC time goes.</h1>
+      <p>Follow your apps and websites from day to month. Explore the patterns at your own pace, with your activity stored on your Windows PC.</p>
+      <a class="button" href="https://github.com/ApurvSharma05/wellbeing-tracker/releases">Windows releases</a>
+    </section>
+    <section id="looks">
+      <h2>One day, eight looks</h2>
+      <p>Compare themes on the same sample day. Select either dashboard to see it at full size.</p>
+      <div class="compare">
+        <figure class="product">
+          <label>First theme <select name="first" data-start="light"></select></label>
+          <a href="images/dashboard-light.png"><img src="images/dashboard-light.png" alt="Mint dashboard with sample activity"></a>
+        </figure>
+        <figure class="product">
+          <label>Second theme <select name="second" data-start="ember"></select></label>
+          <a href="images/dashboard-ember.png"><img src="images/dashboard-ember.png" alt="Ember dashboard with sample activity"></a>
+        </figure>
+      </div>
+    </section>
+    <script>
+      const themes = {light:"Mint", blossom:"Blossom", lagoon:"Lagoon", studio:"Studio",
+                      dark:"Slate", eclipse:"Eclipse", ember:"Ember", midnight:"Midnight"};
+      for (const picker of document.querySelectorAll("#looks select")) {
+        const link = picker.closest("figure").querySelector("a");
+        for (const [id, name] of Object.entries(themes)) picker.add(new Option(name, id));
+        picker.value = picker.dataset.start;
+        picker.onchange = () => {
+          link.href = "images/dashboard-" + picker.value + ".png";
+          link.firstElementChild.src = link.href;
+          link.firstElementChild.alt = themes[picker.value] + " dashboard with sample activity";
+        };
+      }
+    </script>
+    <section class="features" id="features" aria-label="Features">
+      <div><h2>Understand your time</h2><p>Compare periods, review your activity timeline, and see which apps account for your day.</p></div>
+      <div><h2>See it at a glance</h2><p>Keep the lightweight Windows widget nearby in Minimal, Compact, or Detailed mode.</p></div>
+      <div><h2>Keep your history</h2><p>Choose what is recorded, remove individual records, and save backups you can restore.</p></div>
+    </section>
+    <section id="privacy">
+      <h2>Local by default</h2>
+      <p>Daybloom requires no account, telemetry, or cloud service. Your activity stays on your Windows PC.</p>
+    </section>
+  </main>
+  <footer><span>Daybloom for Windows</span><a href="https://github.com/ApurvSharma05/wellbeing-tracker">Source and setup guide</a></footer>
+</body>
+</html>

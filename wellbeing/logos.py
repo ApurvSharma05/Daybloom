@@ -1,5 +1,6 @@
 """Local-only badge sources shared by the dashboard, popup and widget."""
 import base64
+import sys
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
@@ -12,6 +13,7 @@ MAX_UPLOAD = 16384
 
 # Only these constant filenames can be resolved. Never turn a report into a path.
 APP = {
+    "whatsapp.root": "whatsapp", "daybloom": "wellbeing", "digital wellbeing": "wellbeing", "wellbeing": "wellbeing",
     "claude": "claude-ai", "vs code": "visual-studio-code", "visual studio code": "visual-studio-code",
     "google chrome": "google-chrome", "chrome": "google-chrome", "mozilla firefox": "firefox",
     "microsoft edge": "microsoft-edge", "microsoft teams": "microsoft-teams",
@@ -75,5 +77,19 @@ def _bundled(slug):
 
 
 def fallback(kind, name):
-    slug = (APP if kind == "app" else SITE).get(name.casefold())
-    return _bundled(slug) if slug else None
+    key = name.strip().casefold()
+    if kind == "site":
+        # Use the most specific known domain and only cross whole DNS labels.
+        while "." in key:
+            if key in SITE:
+                return _bundled(SITE[key])
+            key = key.split(".", 1)[1]
+        return None
+    if key in APP:
+        return _bundled(APP[key])
+    if sys.platform == "win32":
+        from .icons import installed_icon
+        raw = installed_icon(key)
+        if raw:
+            return png_uri(raw)
+    return None

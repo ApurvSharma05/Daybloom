@@ -1,7 +1,7 @@
-"""Floating, 100% local Windows desktop widget for Digital Wellbeing (v1.7.0)."""
+"""Floating, 100% local Windows desktop widget for Daybloom."""
 import base64
-from io import BytesIO
 import ctypes
+from io import BytesIO
 import json
 import math
 import queue
@@ -9,83 +9,84 @@ import sys
 import tkinter.font as tkfont
 import urllib.request
 import webbrowser
-from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
-from . import config
-
-WEB_DIR = Path(__file__).resolve().parent / "web"
-CLOUD_PATH = WEB_DIR / "cloud.png"
+from . import PRODUCT_NAME, config, logos, widget_themes
 
 LIGHT = {
     "name": "light",
     "bg": "#ffffff",
-    "page": "#f6f6fb",
+    "page": "#f1f6f4",
     "surface": "#ffffff",
-    "surface_hover": "#f3f2fa",
-    "surface_press": "#e7e3f7",
-    "border": "#e6e6ef",
-    "ink": "#1c1c32",
-    "muted": "#656579",
-    "track": "#eeedf5",
-    "soft": "#f3f2fa",
-    "btn_bg": "#f3f2fa",
-    "btn_hover": "#e7e3f7",
-    "btn_press": "#dbd4f3",
-    "btn_border": "#e2dff0",
-    "accent": "#6544cc",
-    "accent_hover": "#5536ba",
-    "accent_press": "#462b9d",
-    "accent_tint": "#6544cc",
+    "surface_hover": "#e7f3ef",
+    "surface_press": "#d4ebe3",
+    "border": "#dce7e3",
+    "line_soft": "#ebf2ef",
+    "ink": "#182b2a",
+    "muted": "#536966",
+    "track": "#e9efed",
+    "soft": "#e7f3ef",
+    "btn_bg": "#eef4f2",
+    "btn_hover": "#dfece7",
+    "btn_press": "#cfe2db",
+    "btn_border": "#dce7e3",
+    "accent": "#066957",
+    "accent_hover": "#065546",
+    "accent_press": "#054739",
+    "accent_tint": "#066957",
     "accent_text": "#ffffff",
-    "hero_ink": "#221a43",
-    "hero_muted": "#4b3d77",
-    "hero_stops": ("#e0d9ff", "#cabcff", "#a889ff"),
-    "hero_paused_stops": ("#e6e4f2", "#d8d5e8", "#c5c0da"),
+    "hero_bg": "#f3f9f7",
+    "hero_ink": "#143932",
+    "hero_muted": "#45635d",
+    "hero_stops": ("#f0f9f6", "#e6f5ef", "#dbede6"),
+    "hero_paused_stops": ("#f2f5f4", "#ecefef", "#e5ebe9"),
     "ok": "#087a62",
     "idle": "#b57413",
-    "paused": "#656579",
+    "paused": "#667a77",
     "error": "#b33a47",
-    "series": ["#8365ee", "#229e93", "#f38555", "#e66daf", "#508bfa", "#d5a332"],
-    "other": "#9495a8",
+    "series": ["#229e84", "#5096de", "#ee9460", "#dfb343", "#d66b78", "#72b4c2"],
+    "other": "#b5c7c5",
 }
 
 DARK = {
     "name": "dark",
-    "bg": "#1c1c26",
-    "page": "#101016",
-    "surface": "#1c1c26",
-    "surface_hover": "#282835",
-    "surface_press": "#333346",
-    "border": "#30303e",
-    "ink": "#f6f5ff",
-    "muted": "#aeacbf",
-    "track": "#30303d",
-    "soft": "#282835",
-    "btn_bg": "#282835",
-    "btn_hover": "#333346",
-    "btn_press": "#3f3f57",
-    "btn_border": "#363649",
-    "accent": "#6746d1",
-    "accent_hover": "#7857e0",
-    "accent_press": "#5536ba",
-    "accent_tint": "#b8a1ff",
+    "bg": "#182021",
+    "page": "#101617",
+    "surface": "#182021",
+    "surface_hover": "#233331",
+    "surface_press": "#2d423f",
+    "border": "#2a3839",
+    "line_soft": "#222e2f",
+    "ink": "#edf5f3",
+    "muted": "#9cb1af",
+    "track": "#263334",
+    "soft": "#233331",
+    "btn_bg": "#222d2e",
+    "btn_hover": "#2c3c3c",
+    "btn_press": "#354848",
+    "btn_border": "#2a3839",
+    "accent": "#0d7563",
+    "accent_hover": "#108571",
+    "accent_press": "#095c4e",
+    "accent_tint": "#7fdcc1",
     "accent_text": "#ffffff",
-    "hero_ink": "#221a43",
-    "hero_muted": "#4b3d77",
-    "hero_stops": ("#e0d9ff", "#cabcff", "#a889ff"),
-    "hero_paused_stops": ("#dcd9ec", "#ccc8df", "#b7b2cd"),
+    "hero_bg": "#1e2a2a",
+    "hero_ink": "#edf5f3",
+    "hero_muted": "#a8bfbb",
+    "hero_stops": ("#1d2a2a", "#203130", "#233735"),
+    "hero_paused_stops": ("#1e2627", "#212a2b", "#242e2f"),
     "ok": "#66e8bb",
-    "idle": "#ebcb65",
-    "paused": "#8687a0",
+    "idle": "#e8b366",
+    "paused": "#9cb1af",
     "error": "#ff9799",
-    "series": ["#ac91ff", "#60dfc4", "#ff9b72", "#fb8cbd", "#74adff", "#ebcb65"],
-    "other": "#8687a0",
+    "series": ["#68d6b7", "#7eb8f9", "#ffa67e", "#f6ce70", "#f88e97", "#82cedd"],
+    "other": "#577071",
 }
 
-# Pre-decoded cropped cloud mascot (shared lazily across redraws).
-_CLOUD_RAW = None
+LAYOUTS = ("minimal", "compact", "detailed")
+LAYOUT_LABELS = {"minimal": "Minimal", "compact": "Compact", "detailed": "Detailed"}
+_PRIVATE_LABELS = {"private browsing", "incognito", "inprivate"}
 
 
 def _hex_rgb(color):
@@ -120,7 +121,7 @@ def fmt_duration(seconds):
 def truncate(text, max_chars=18):
     if len(text) <= max_chars:
         return text
-    return text[: max_chars - 1].rstrip() + "…"
+    return text[: max_chars - 1].rstrip() + "\u2026"
 
 
 def _clean_text(text):
@@ -157,112 +158,24 @@ def _fit_label(label, text, width):
         return
     if label.winfo_reqwidth() <= width:
         return
+    ell = "\u2026"
     lo, hi = 0, len(text)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        label.configure(text=text[:mid].rstrip() + "\u2026")
+        label.configure(text=text[:mid].rstrip() + ell)
         if label.winfo_reqwidth() <= width:
             lo = mid
         else:
             hi = mid - 1
-    label.configure(text=text[:lo].rstrip() + "\u2026")
+    label.configure(text=text[:lo].rstrip() + ell if lo > 0 else ell)
 
 
-def _sample_cubic(p0, p1, p2, p3, steps=18):
-    pts = []
-    for i in range(1, steps + 1):
-        t = i / steps
-        mt = 1.0 - t
-        x = mt ** 3 * p0[0] + 3 * mt ** 2 * t * p1[0] + 3 * mt * t ** 2 * p2[0] + t ** 3 * p3[0]
-        y = mt ** 3 * p0[1] + 3 * mt ** 2 * t * p1[1] + 3 * mt * t ** 2 * p2[1] + t ** 3 * p3[1]
-        pts.append((x, y))
-    return pts
-
-
-def render_brand_logo(size, muted=False):
-    """Render the exact smiling flower logo from wellbeing/web/favicon.svg."""
-    scale = 4
-    S = max(16, int(size) * scale)
-    k = S / 40.0
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-
-    # Exact cubic Bezier outline from favicon.svg (viewBox 0 0 40 40).
-    p0 = (20, 5)
-    segs = [
-        ((28, -4), (38, 6), (34, 14)),
-        ((45, 18), (40, 32), (31, 31)),
-        ((29, 42), (14, 42), (10, 33)),
-        ((0, 35), (-4, 20), (5, 16)),
-        ((0, 7), (13, -2), (20, 5)),
-    ]
-    poly = [p0]
-    cur = p0
-    for c1, c2, end in segs:
-        poly.extend(_sample_cubic(cur, c1, c2, end, steps=22))
-        cur = end
-    # Pad gently inside the 40x40 frame so outer lobes never clip.
-    margin = 0.08
-    tf = lambda pt: ((pt[0] * (1 - 2 * margin) + 40 * margin) * k,
-                     (pt[1] * (1 - 2 * margin) + 40 * margin) * k)
-    flower_fill = "#8687a0" if muted else "#9167fa"
-    draw.polygon([tf(pt) for pt in poly], fill=flower_fill)
-
-    stroke_w = max(2, int(round(2.7 * (1 - 2 * margin) * k)))
-    r_cap = stroke_w / 2.0
-
-    def draw_round_poly(pts):
-        tpts = [tf(pt) for pt in pts]
-        draw.line(tpts, fill="#ffffff", width=stroke_w, joint="curve")
-        for x, y in (tpts[0], tpts[-1]):
-            draw.ellipse((x - r_cap, y - r_cap, x + r_cap, y + r_cap), fill="#ffffff")
-
-    smile = [(12, 21)] + _sample_cubic((12, 21), (15, 30), (26, 30), (29, 20), steps=24)
-    draw_round_poly(smile)
-    draw_round_poly([(15, 14), (15, 16)])
-    draw_round_poly([(25, 14), (25, 16)])
-    return img.resize((size, size), Image.Resampling.LANCZOS)
-
-
-def _load_cloud_mascot():
-    """Load and tightly crop cloud.png once per process."""
-    global _CLOUD_RAW
-    if _CLOUD_RAW is not None:
-        return _CLOUD_RAW
-    try:
-        img = Image.open(CLOUD_PATH).convert("RGBA")
-        bbox = img.getbbox()
-        if bbox:
-            img = img.crop(bbox)
-        _CLOUD_RAW = img
-    except OSError:
-        # Graceful fallback if asset is unavailable in an unexpected test environment.
-        _CLOUD_RAW = render_brand_logo(160)
-    return _CLOUD_RAW
-
-
-def _resized_mascot(max_w, max_h, paused=False):
-    raw = _load_cloud_mascot()
-    rw, rh = raw.size
-    ratio = min(max_w / max(1, rw), max_h / max(1, rh))
-    nw, nh = max(1, round(rw * ratio)), max(1, round(rh * ratio))
-    img = raw.resize((nw, nh), Image.Resampling.LANCZOS)
-    if paused:
-        rgb = ImageEnhance.Color(img.convert("RGB")).enhance(0.45)
-        alpha = img.getchannel("A").point(lambda a: int(a * 0.82))
-        img = rgb.convert("RGBA")
-        img.putalpha(alpha)
-    return img
-
-
-def _linear_gradient(size, stops, angle_deg=116.0):
-    """Render a smooth 3-stop linear gradient RGBA image."""
-    w, h = size
-    # Render at half-res (or capped) then upsample with BICUBIC for silky smooth speed.
-    gw, gh = min(w, 220), min(h, 160)
+def _linear_gradient(size, stops, angle_deg=128.0):
+    """Render a subtle 3-stop linear gradient RGBA image."""
+    w, h = max(1, size[0]), max(1, size[1])
+    gw, gh = min(w, 160), min(h, 120)
     rad = math.radians(angle_deg)
     dx, dy = math.cos(rad), math.sin(rad)
-    # Project corners onto axis to normalize range to [0, 1].
     corners = [(0, 0), (gw, 0), (0, gh), (gw, gh)]
     projs = [x * dx + y * dy for x, y in corners]
     pmin, pmax = min(projs), max(projs)
@@ -276,15 +189,8 @@ def _linear_gradient(size, stops, angle_deg=116.0):
     for y in range(gh):
         yd = y * dy
         for x in range(gw):
-            t = ((x * dx + yd) - pmin) / span
-            if t < 0.0:
-                t = 0.0
-            elif t > 1.0:
-                t = 1.0
-            if t <= 0.48:
-                rgba = _lerp_rgba(c0, c1, t / 0.48)
-            else:
-                rgba = _lerp_rgba(c1, c2, (t - 0.48) / 0.52)
+            t = max(0.0, min(1.0, ((x * dx + yd) - pmin) / span))
+            rgba = _lerp_rgba(c0, c1, t / 0.5) if t <= 0.5 else _lerp_rgba(c1, c2, (t - 0.5) / 0.5)
             pixels[idx:idx + 4] = bytes(rgba)
             idx += 4
     grad = Image.frombytes("RGBA", (gw, gh), bytes(pixels))
@@ -292,104 +198,64 @@ def _linear_gradient(size, stops, angle_deg=116.0):
 
 
 def _rounded_mask(size, radius, ss=4):
-    w, h = size
+    w, h = max(1, size[0]), max(1, size[1])
     mask = Image.new("L", (w * ss, h * ss), 0)
     d = ImageDraw.Draw(mask)
-    d.rounded_rectangle((0, 0, w * ss - 1, h * ss - 1), radius=round(radius * ss), fill=255)
+    r = min(radius, min(w, h) / 2.0)
+    d.rounded_rectangle((0, 0, w * ss - 1, h * ss - 1), radius=round(r * ss), fill=255)
     return mask.resize((w, h), Image.Resampling.LANCZOS)
 
 
-def render_hero_card(width, height, radius, palette, mascot_zone_w, paused=False):
-    """Render the dashboard-matched lavender hero card with orb rings and cloud mascot."""
+def _glass_surface(face, radius, background, border_alpha=24):
+    """Quiet frosted surface with a restrained hairline edge — no harsh white rim or halo."""
+    w, h = face.size
+    radius = min(radius, min(w, h) / 2.0)
+    mask = _rounded_mask((w, h), radius, ss=4)
+    out = Image.new("RGBA", (w, h), _hex_rgb(background) + (255,))
+    base = face.convert("RGBA")
+    if border_alpha > 0 and w > 4 and h > 4:
+        ss = 2
+        edge = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+        ed = ImageDraw.Draw(edge)
+        ed.rounded_rectangle(
+            (0, 0, w * ss - 1, h * ss - 1),
+            radius=round(radius * ss),
+            outline=(255, 255, 255, border_alpha),
+            width=ss,
+        )
+        base = Image.alpha_composite(base, edge.resize((w, h), Image.Resampling.LANCZOS))
+    out.paste(base, (0, 0), mask)
+    return out
+
+
+def render_hero_card(width, height, radius, palette, paused=False):
     bg_rgba = _hex_rgb(palette["bg"]) + (255,)
     stops = palette["hero_paused_stops"] if paused else palette["hero_stops"]
-    card = _linear_gradient((width, height), stops, angle_deg=116.0)
-
-    # Translucent concentric orb rings matching .orb in app.css (2x supersampled for silky curves).
-    os_ss = 2
-    ow, oh = width * os_ss, height * os_ss
-    overlay = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
-    od = ImageDraw.Draw(overlay)
-    cx = (width - mascot_zone_w * 0.48) * os_ss
-    cy = (height * 0.48) * os_ss
-    base_r = max(height * 0.62, mascot_zone_w * 0.52) * os_ss
-    od.ellipse((cx - base_r, cy - base_r, cx + base_r, cy + base_r), fill=(235, 229, 255, 62))
-    for mul, stroke_a in ((1.0, 96), (1.26, 58), (1.56, 38)):
-        r = base_r * mul
-        od.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, stroke_a), width=os_ss)
-    card = Image.alpha_composite(card, overlay.resize((width, height), Image.Resampling.LANCZOS))
-
-    # Cloud mascot centered cleanly inside its dedicated right zone (never overlaps text).
-    pad_y = max(4, round(height * 0.06))
-    pad_r = max(4, round(width * 0.025))
-    mascot_w = max(24, mascot_zone_w - pad_r)
-    mascot_h = max(24, height - pad_y * 2)
-    mascot = _resized_mascot(mascot_w, mascot_h, paused=paused)
-    mx = width - pad_r - (mascot_w + mascot.width) // 2 + 2
-    my = (height - mascot.height) // 2
-
-    # Subtle lavender contact shadow underneath mascot matching drop-shadow(0 13px 12px #5638a533).
-    sh_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    sh_alpha = mascot.getchannel("A").point(lambda a: int(a * (0.14 if paused else 0.22)))
-    shadow = Image.new("RGBA", mascot.size, (86, 56, 165, 255))
-    shadow.putalpha(sh_alpha)
-    sh_layer.paste(shadow, (mx, my + max(3, round(height * 0.05))), shadow)
-    sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=max(3, round(height * 0.045))))
-    card = Image.alpha_composite(card, sh_layer)
-    card.paste(mascot, (mx, my), mascot)
-
-    # Subtle inner border highlight on rounded top edge for native Win11 polish.
+    card = _linear_gradient((width, height), stops, angle_deg=128.0)
+    if palette.get("glass"):
+        return _glass_surface(card, radius, palette["bg"], border_alpha=20)
     mask = _rounded_mask((width, height), radius)
     out = Image.new("RGBA", (width, height), bg_rgba)
     out.paste(card, (0, 0), mask)
     return out
 
 
-def render_compact_mascot(size, palette, paused=False):
-    """Render a miniature cloud mascot badge on a soft lavender rounded squircle."""
+def render_pill_button(width, height, radius, bg, fill):
+    """Render a crisp 4x supersampled rounded button background."""
     ss = 4
-    S = size * ss
-    bg_rgba = _hex_rgb(palette["bg"]) + (255,)
-    stops = palette["hero_paused_stops"] if paused else palette["hero_stops"]
-    tile = _linear_gradient((size, size), stops, angle_deg=132.0)
-
-    mascot = _resized_mascot(round(size * 0.88), round(size * 0.88), paused=paused)
-    mx = (size - mascot.width) // 2
-    my = (size - mascot.height) // 2
-    tile.paste(mascot, (mx, my), mascot)
-
-    radius = size * 0.31
-    mask = _rounded_mask((size, size), radius, ss=ss)
-    out = Image.new("RGBA", (size, size), bg_rgba)
-    out.paste(tile, (0, 0), mask)
-    # Subtle soft hairline rim so the badge feels crisply inset on light mode too.
-    rim = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(rim)
-    rim_col = (145, 103, 250, 48) if not paused else (134, 135, 160, 48)
-    rd.rounded_rectangle((1, 1, S - 2, S - 2), radius=round(radius * ss), outline=rim_col, width=max(2, ss))
-    out = Image.alpha_composite(out, rim.resize((size, size), Image.Resampling.LANCZOS))
-    return out
-
-
-def render_pill_button(width, height, radius, bg, fill, border=None, border_w=1):
-    """Render a silky supersampled rounded pill button background."""
-    ss = 4
-    W, H = width * ss, height * ss
+    w, h = max(1, int(width)), max(1, int(height))
+    W, H = w * ss, h * ss
     img = Image.new("RGBA", (W, H), _hex_rgb(bg) + (255,))
     draw = ImageDraw.Draw(img)
-    inset = ss // 2 if border else 0
-    outline = (_hex_rgb(border) + (255,)) if border else None
-    bw = max(1, round(border_w * ss)) if border else 0
-    draw.rounded_rectangle((inset, inset, W - 1 - inset, H - 1 - inset),
-                           radius=round(radius * ss), fill=_hex_rgb(fill) + (255,),
-                           outline=outline, width=bw)
-    return img.resize((width, height), Image.Resampling.LANCZOS)
+    r = min(radius, min(w, h) / 2.0)
+    draw.rounded_rectangle((0, 0, W - 1, H - 1), radius=round(r * ss), fill=_hex_rgb(fill) + (255,))
+    return img.resize((w, h), Image.Resampling.LANCZOS)
 
 
 def render_progress_bar(width, height, ratio, track_hex, fill_hex, bg_hex):
     """Render a crisp supersampled rounded track + proportional progress pill."""
     ss = 4
-    w, h = max(8, int(width)), max(4, int(height))
+    w, h = max(8, int(width)), max(3, int(height))
     W, H = w * ss, h * ss
     img = Image.new("RGBA", (W, H), _hex_rgb(bg_hex) + (255,))
     draw = ImageDraw.Draw(img)
@@ -397,8 +263,7 @@ def render_progress_bar(width, height, ratio, track_hex, fill_hex, bg_hex):
     draw.rounded_rectangle((0, 0, W - 1, H - 1), radius=rad, fill=_hex_rgb(track_hex) + (255,))
     r = max(0.0, min(1.0, float(ratio)))
     if r > 0.0:
-        fw = max(H, round(W * r))
-        fw = min(W, fw)
+        fw = min(W, max(H, round(W * r)))
         draw.rounded_rectangle((0, 0, fw - 1, H - 1), radius=rad, fill=_hex_rgb(fill_hex) + (255,))
     return img.resize((w, h), Image.Resampling.LANCZOS)
 
@@ -416,12 +281,11 @@ def render_vector_icon(size, kind, color_hex, bg_hex=None, hover_hex=None, radiu
     img = Image.new("RGBA", (S, S), base)
     draw = ImageDraw.Draw(img)
     if hover_hex:
-        r = round((radius if radius is not None else size * 0.34) * ss)
+        r = round((radius if radius is not None else size * 0.30) * ss)
         draw.rounded_rectangle((0, 0, S - 1, S - 1), radius=r, fill=_hex_rgb(hover_hex) + (255,))
 
     col = _hex_rgb(color_hex) + (255,)
-    sw = max(2, round(S * 0.088 * stroke_scale))
-    rc = sw / 2.0
+    sw = max(2, round(S * 0.082 * stroke_scale))
 
     def line(x0, y0, x1, y1, width=sw):
         p0, p1 = (x0 * S, y0 * S), (x1 * S, y1 * S)
@@ -438,49 +302,37 @@ def render_vector_icon(size, kind, color_hex, bg_hex=None, hover_hex=None, radiu
         round_box(0.08, 0.16, 0.92, 0.72, r=0.14)
         line(0.34, 0.86, 0.66, 0.86)
         line(0.50, 0.73, 0.50, 0.86)
-    elif kind == "grid":
-        for bx in (0.12, 0.56):
-            for by in (0.12, 0.56):
-                round_box(bx, by, bx + 0.32, by + 0.32, r=0.09)
     elif kind == "collapse":
         line(0.28, 0.54, 0.72, 0.54)
-    elif kind == "expand":
-        round_box(0.24, 0.24, 0.76, 0.76, r=0.12)
-        line(0.37, 0.60, 0.63, 0.60)
-        line(0.37, 0.40, 0.52, 0.40)
     elif kind == "close":
         line(0.30, 0.30, 0.70, 0.70)
         line(0.70, 0.30, 0.30, 0.70)
     elif kind == "pause":
-        pw = max(3, round(S * 0.135))
-        line(0.36, 0.27, 0.36, 0.73, width=pw)
-        line(0.64, 0.27, 0.64, 0.73, width=pw)
+        pw = max(3, round(S * 0.115))
+        line(0.37, 0.28, 0.37, 0.72, width=pw)
+        line(0.63, 0.28, 0.63, 0.72, width=pw)
     elif kind == "play":
-        pts = [(0.34 * S, 0.25 * S), (0.74 * S, 0.50 * S), (0.34 * S, 0.75 * S)]
+        pts = [(0.35 * S, 0.26 * S), (0.73 * S, 0.50 * S), (0.35 * S, 0.74 * S)]
         draw.polygon(pts, fill=col)
     elif kind == "open":
-        line(0.27, 0.73, 0.73, 0.27)
-        line(0.42, 0.27, 0.73, 0.27)
-        line(0.73, 0.27, 0.73, 0.58)
+        line(0.28, 0.72, 0.72, 0.28)
+        line(0.43, 0.28, 0.72, 0.28)
+        line(0.72, 0.28, 0.72, 0.57)
     elif kind == "arrow":
         line(0.20, 0.50, 0.80, 0.50)
         line(0.56, 0.26, 0.80, 0.50)
         line(0.56, 0.74, 0.80, 0.50)
     elif kind == "dot":
         draw.ellipse((0.20 * S, 0.20 * S, 0.80 * S, 0.80 * S), fill=col)
-    elif kind == "halo_dot":
-        halo = _hex_rgb(color_hex) + (46,)
-        draw.ellipse((0.06 * S, 0.06 * S, 0.94 * S, 0.94 * S), fill=halo)
-        draw.ellipse((0.25 * S, 0.25 * S, 0.75 * S, 0.75 * S), fill=col)
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def render_donut(size, thickness, total, apps, palette, paused=False):
-    """Render a razor-sharp anti-aliased donut ring (preserved for API/test compatibility)."""
+    """Render smooth supersampled app shares, including usage outside top apps."""
     scale = 4
-    S = size * scale
-    T = thickness * scale
-    pad = max(2 * scale, 4)
+    S = max(8, int(size)) * scale
+    T = max(2, int(round(thickness * scale)))
+    pad = max(2, scale)
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     box = (pad, pad, S - pad, S - pad)
@@ -488,21 +340,36 @@ def render_donut(size, thickness, total, apps, palette, paused=False):
     draw.arc(box, 0, 360, fill=palette["track"], width=T)
 
     if total and total > 0 and apps:
-        parts = list(apps[:6])
-        rest = sum(a["seconds"] for a in apps[6:])
-        if rest > 0:
+        parts = [a for a in apps[:6] if a["seconds"] > 0]
+        rest = total - sum(a["seconds"] for a in parts)
+        if rest > 0.001:
             parts.append({"name": "Other", "seconds": rest, "other": True})
-        gap = 2.4 if len(parts) > 1 else 0.0
+        gap = 3.2 if len(parts) > 1 else 0.0
         angle = -90.0
         for idx, part in enumerate(parts):
-            sweep = (part["seconds"] / total) * 360.0
+            sweep = min(270 - angle, max(0, part["seconds"] / total * 360.0))
             span = max(0.0, sweep - gap)
             if span >= 0.8:
                 color = palette["other"] if (paused or part.get("other")) else palette["series"][idx % len(palette["series"])]
                 draw.arc(box, angle, angle + span, fill=color, width=T)
             angle += sweep
 
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return img.resize((max(8, int(size)), max(8, int(size))), Image.Resampling.LANCZOS)
+
+
+def _decode_logo(uri, target_px):
+    if not (isinstance(uri, str) and uri.startswith("data:image/png;base64,") and len(uri) < 24000):
+        return None
+    try:
+        raw = base64.b64decode(uri.split(",", 1)[1], validate=True)
+        with Image.open(BytesIO(raw), formats=["PNG"]) as image:
+            if max(image.size) > 64:
+                raise ValueError("Invalid icon dimensions")
+            ratio = target_px / max(image.size)
+            dims = tuple(max(1, round(x * ratio)) for x in image.size)
+            return image.convert("RGBA").resize(dims, Image.Resampling.LANCZOS)
+    except (ValueError, OSError, Image.DecompressionBombError):
+        return None
 
 
 def _get_hwnd(widget):
@@ -511,7 +378,10 @@ def _get_hwnd(widget):
     if sys.platform != "win32":
         return wid
     try:
-        parent = ctypes.windll.user32.GetParent(wid)
+        get_parent = ctypes.windll.user32.GetParent
+        get_parent.argtypes = [ctypes.c_void_p]
+        get_parent.restype = ctypes.c_void_p
+        parent = get_parent(wid)
         return parent or wid
     except Exception:
         return wid
@@ -522,6 +392,64 @@ def _resolve_palette(theme_pref):
         return DARK
     if theme_pref == "light":
         return LIGHT
+    pack = widget_themes.installed(config.DATA_DIR, theme_pref)
+    if pack is not None:
+        dark = widget_themes.luminance(pack["surface"]) < .2
+        palette = dict(DARK if dark else LIGHT)
+        surface, hover, accent = pack["surface"], pack["hover"], pack["accent"]
+        text = "#ffffff" if widget_themes.contrast(accent, "#ffffff") >= 4.5 else "#101018"
+        line_soft = _mix(hover, surface, .55)
+        palette.update(
+            name=pack["id"],
+            bg=surface,
+            page=surface,
+            surface=surface,
+            surface_hover=hover,
+            surface_press=_mix(hover, pack["border"], .55),
+            border=pack["border"],
+            line_soft=line_soft,
+            ink=pack["ink"],
+            muted=pack["muted"],
+            track=hover,
+            soft=hover,
+            btn_bg=hover,
+            btn_hover=_mix(hover, pack["ink"], .90),
+            btn_press=_mix(hover, pack["border"], .55),
+            btn_border=line_soft,
+            accent=accent,
+            accent_hover=_mix(accent, "#ffffff" if dark else "#000000", .88),
+            accent_press=_mix(accent, "#ffffff" if dark else "#000000", .76),
+            accent_tint=accent,
+            accent_text=text,
+            hero_bg=_mix(pack["hero"][1], surface, .80),
+            hero_ink=pack["ink"],
+            hero_muted=pack["muted"],
+            hero_stops=tuple(pack["hero"]),
+            hero_paused_stops=(surface, line_soft, surface),
+            glass=pack["glass"],
+            ok=pack["muted"],
+            series=[accent, *palette["series"][1:]],
+        )
+        if pack["glass"]:
+            palette.update(
+                muted="#cbd8e6",
+                accent="#2575dc",
+                accent_hover="#3183ee",
+                accent_press="#1b61bc",
+                accent_tint="#87c5ff",
+                accent_text="#ffffff",
+                border="#2f4254",
+                line_soft="#1c2a38",
+                hero_bg="#101d2b",
+                hero_muted="#bfd0e0",
+                btn_bg="#1d2c3c",
+                btn_hover="#283d52",
+                btn_press="#152331",
+                btn_border="#2a3e51",
+                track="#223242",
+                series=["#56b3ff", "#63e4c2", "#ffab85", "#f6ce70", "#f88e97", "#87c9e6"],
+            )
+        return palette
     if sys.platform == "win32":
         try:
             from . import winapi
@@ -545,7 +473,7 @@ def _pick_fonts(root):
 
 
 class DesktopWidget:
-    """Floating desktop widget styled to match the v1.4.0 Digital Wellbeing dashboard."""
+    """Floating desktop widget with Minimal, Compact, and Detailed layouts."""
 
     REFRESH_MS = 3000
 
@@ -567,14 +495,38 @@ class DesktopWidget:
         self._root = None
         self._palette = DARK
         self._pause_btn_canvas = None
+        self._dash_btn_canvas = None
         self._pause_btn_label = None
         self._dash_btn_label = None
         self._win11_rounded = False
-        self._photos = {}  # bounded cache for static PhotoImage assets
-        self._dynamic_photos = {}  # current dynamic row/bar PhotoImages kept alive for Tk
+        self._glass_clip = False
+        self._acrylic = False
+        self._hovered = False
+        self._focused_controls = set()
+        self._hover_check_pending = False
+        self._transparency = True
+        self._photos = {}
+        self._dynamic_photos = {}
         self._fonts = {}
         self._body_family = "Segoe UI"
         self._display_family = "Segoe UI"
+        self._small_ring = None
+        self._hero_canvas = None
+        self._compact_readout = None
+        self._compact_text_w = 0
+        self._status_icon = None
+        self._status_text = None
+        self._status_width = 0
+        self._app_rows = []
+        self._row_bars = []
+        self._corner_radius = 16
+        self._is_paused_state = False
+
+    def _layout(self):
+        layout = self.cfg.get("widget_layout")
+        if layout in LAYOUTS:
+            return layout
+        return "compact" if bool(self.cfg.get("widget_compact", False)) else "detailed"
 
     @property
     def visible(self):
@@ -597,6 +549,10 @@ class DesktopWidget:
     def request_refresh(self):
         self._cmds.put(("refresh", None))
 
+    def set_theme(self, name, opacity):
+        config.update(self.cfg, widget_theme=name, widget_opacity=opacity)
+        self._cmds.put(("theme", None))
+
     def stop(self):
         self._stop_flag = True
         self._cmds.put(("stop", None))
@@ -612,13 +568,14 @@ class DesktopWidget:
         self._tk = tk
         root = tk.Tk()
         self._root = root
-        root.title("Digital Wellbeing Widget")
+        root.title(f"{PRODUCT_NAME} Widget")
         root.overrideredirect(True)
         try:
             root.attributes("-toolwindow", True)
         except tk.TclError:
             pass
-        root.attributes("-alpha", float(self.cfg.get("widget_opacity", 0.94)))
+        root.bind("<Enter>", self._schedule_hover_check, add=True)
+        root.bind("<Leave>", self._schedule_hover_check, add=True)
         root.attributes("-topmost", bool(self.cfg.get("widget_always_on_top", False)))
 
         self._container = tk.Frame(root, bd=0, highlightthickness=0)
@@ -626,8 +583,6 @@ class DesktopWidget:
 
         self._build_ui()
         self._place_window()
-
-        root.update_idletasks()
         self._apply_win32_chrome()
 
         if not self._visible:
@@ -642,7 +597,14 @@ class DesktopWidget:
             return
         from . import winapi
         hwnd = _get_hwnd(self._root)
-        winapi.enable_rounded_corners(hwnd)
+        self._transparency = winapi.transparency_allowed()
+        glass = self._palette.get("glass", False)
+        border_col = None if glass else self._palette["border"]
+        winapi.enable_rounded_corners(hwnd, native=not glass, border_color=border_col)
+        if glass or self._glass_clip:
+            diameter = 2 * self._px(self._corner_radius) if glass else 0
+            self._glass_clip = winapi.clip_widget_corners(hwnd, diameter) and glass
+        self._apply_opacity()
         if not self.cfg.get("widget_always_on_top", False):
             winapi.send_to_bottom(hwnd)
 
@@ -655,18 +617,14 @@ class DesktopWidget:
     def _px(self, logical):
         return max(1, int(round(logical * self._scale)))
 
-    def _px0(self, logical):
-        return int(round(logical * self._scale))
-
     def _font(self, key, family, px_size, weight="normal"):
-        # Negative sizes specify exact pixels so spacing scales identically across 100%-200% DPI.
         f = tkfont.Font(root=self._root, family=family, size=-max(8, int(round(px_size))), weight=weight)
         self._fonts[key] = f
         return f
 
     def _cached_photo(self, key, factory):
         if key not in self._photos:
-            if len(self._photos) > 128:
+            if len(self._photos) > 160:
                 self._photos.clear()
             self._photos[key] = ImageTk.PhotoImage(factory(), master=self._root)
         return self._photos[key]
@@ -676,9 +634,9 @@ class DesktopWidget:
         root.update_idletasks()
         w = root.winfo_reqwidth()
         h = root.winfo_reqheight()
-
         x, y = self._clamp_position(self.cfg.get("widget_x"), self.cfg.get("widget_y"), w, h, reset)
         root.geometry(f"{w}x{h}+{x}+{y}")
+        root.update_idletasks()
 
     def _clamp_position(self, x, y, w, h, reset=False):
         default = reset or x is None or y is None
@@ -698,6 +656,7 @@ class DesktopWidget:
         for child in self._container.winfo_children():
             child.destroy()
         self._dynamic_photos.clear()
+        self._focused_controls.clear()
 
     def _bind_drag_and_menu(self, widget):
         widget.bind("<ButtonPress-1>", self._on_drag_start)
@@ -736,13 +695,19 @@ class DesktopWidget:
             pass
         self.request_refresh()
 
-    def _toggle_compact(self):
-        config.update(self.cfg, widget_compact=not bool(self.cfg.get("widget_compact", False)))
+    def _set_layout(self, layout):
+        if layout not in LAYOUTS:
+            return
+        config.update(self.cfg, widget_layout=layout, widget_compact=(layout != "detailed"))
         self._build_ui()
         self._place_window()
         self._apply_win32_chrome()
         if self._last_data:
             self._paint(self._last_data, force=True)
+
+    def _toggle_compact(self):
+        target = "compact" if self._layout() == "detailed" else "detailed"
+        self._set_layout(target)
 
     def _toggle_topmost(self):
         val = not bool(self.cfg.get("widget_always_on_top", False))
@@ -753,15 +718,67 @@ class DesktopWidget:
 
     def _set_opacity(self, alpha):
         config.update(self.cfg, widget_opacity=float(alpha))
-        self._root.attributes("-alpha", float(alpha))
+        self._apply_opacity()
 
     def _set_theme(self, theme_name):
-        config.update(self.cfg, widget_theme=theme_name)
+        pack = widget_themes.installed(config.DATA_DIR, theme_name)
+        config.update(self.cfg, widget_theme=theme_name, widget_opacity=pack["opacity"] if pack else .94)
+        self._refresh_theme()
+
+    def _refresh_theme(self):
         self._build_ui()
         self._place_window()
         self._apply_win32_chrome()
         if self._last_data:
             self._paint(self._last_data, force=True)
+
+    def _apply_opacity(self):
+        alpha = float(self.cfg.get("widget_opacity", .94))
+        glass = self._palette.get("glass")
+        if sys.platform == "win32" and (glass or self._acrylic):
+            from . import winapi
+            if self._root.attributes("-alpha") != 1:
+                self._root.attributes("-alpha", 1)
+            tint = min(.99, alpha + .045 * self._hovered) if self._transparency and glass and alpha < 1 else 0
+            enabled = winapi.set_widget_backdrop(_get_hwnd(self._root), tint)
+            self._acrylic = bool(tint and enabled)
+            if glass:
+                return
+        self._root.attributes("-alpha", alpha if self._transparency else 1)
+
+    def _controls_revealed(self):
+        return bool(self._hovered or self._focused_controls)
+
+    def _sync_contextual_controls(self):
+        if self._layout() != "compact":
+            return
+        if self._pause_btn_canvas is not None:
+            self._pause_btn_canvas._draw_state(self._pause_btn_canvas._btn_state)
+        if self._dash_btn_canvas is not None:
+            self._dash_btn_canvas._draw_state(self._dash_btn_canvas._btn_state)
+
+    def _schedule_hover_check(self, _event=None):
+        if self._hover_check_pending or self._root is None:
+            return
+        self._hover_check_pending = True
+        self._root.after_idle(self._check_hover)
+
+    def _check_hover(self):
+        self._hover_check_pending = False
+        if self._root is None:
+            return
+        try:
+            x, y = self._root.winfo_pointerxy()
+            x -= self._root.winfo_rootx()
+            y -= self._root.winfo_rooty()
+            hovered = 0 <= x < self._root.winfo_width() and 0 <= y < self._root.winfo_height()
+        except Exception:
+            return
+        if hovered != self._hovered:
+            self._hovered = hovered
+            if self._palette.get("glass"):
+                self._apply_opacity()
+            self._sync_contextual_controls()
 
     def _reset_position(self):
         config.update(self.cfg, widget_x=None, widget_y=None)
@@ -774,7 +791,7 @@ class DesktopWidget:
                        activebackground=p["accent"], activeforeground=p["accent_text"],
                        bd=1, relief="flat")
         paused = bool(self._last_data.get("paused")) if self._last_data else False
-        compact = bool(self.cfg.get("widget_compact", False))
+        cur_layout = self._layout()
         topmost = bool(self.cfg.get("widget_always_on_top", False))
         cur_alpha = round(float(self.cfg.get("widget_opacity", 0.94)), 2)
         cur_theme = self.cfg.get("widget_theme", "system")
@@ -783,23 +800,35 @@ class DesktopWidget:
         menu.add_command(label="Resume tracking" if paused else "Pause tracking",
                          command=self._toggle_pause)
         menu.add_separator()
-        menu.add_command(label=("✓  " if compact else "    ") + "Compact mode",
-                         command=self._toggle_compact)
-        menu.add_command(label=("✓  " if topmost else "    ") + "Always on top",
+
+        layout_menu = tk.Menu(menu, tearoff=0, bg=p["bg"], fg=p["ink"],
+                              activebackground=p["accent"], activeforeground=p["accent_text"])
+        for val in LAYOUTS:
+            mark = "\u2713  " if cur_layout == val else "    "
+            layout_menu.add_command(label=mark + LAYOUT_LABELS[val],
+                                    command=lambda v=val: self._set_layout(v))
+        menu.add_cascade(label="    Layout", menu=layout_menu)
+
+        menu.add_command(label=("\u2713  " if topmost else "    ") + "Always on top",
                          command=self._toggle_topmost)
 
         op_menu = tk.Menu(menu, tearoff=0, bg=p["bg"], fg=p["ink"],
                           activebackground=p["accent"], activeforeground=p["accent_text"])
-        for val, label in [(1.0, "100%"), (0.94, "94%"), (0.85, "85%"), (0.75, "75%")]:
-            mark = "✓  " if abs(cur_alpha - val) < 0.02 else "    "
+        for val, label in [(1.0, "100%"), (0.94, "94%"), (0.88, "88%"), (0.85, "85%"), (0.75, "75%")]:
+            mark = "\u2713  " if abs(cur_alpha - val) < 0.02 else "    "
             op_menu.add_command(label=mark + label, command=lambda v=val: self._set_opacity(v))
         menu.add_cascade(label="    Opacity", menu=op_menu)
 
         th_menu = tk.Menu(menu, tearoff=0, bg=p["bg"], fg=p["ink"],
                           activebackground=p["accent"], activeforeground=p["accent_text"])
-        for val, label in [("system", "System"), ("dark", "Dark"), ("light", "Light")]:
-            mark = "✓  " if cur_theme == val else "    "
+        themes = list(widget_themes.BUILT_IN.items())
+        themes.extend((pack["id"], pack["name"]) for pack in widget_themes.gallery(config.DATA_DIR) if pack["installed"])
+        for val, label in themes:
+            mark = "\u2713  " if cur_theme == val else "    "
             th_menu.add_command(label=mark + label, command=lambda v=val: self._set_theme(v))
+        th_menu.add_separator()
+        th_menu.add_command(label="Browse theme packs\u2026",
+                            command=lambda: webbrowser.open(self.url + "?widget-themes=1"))
         menu.add_cascade(label="    Theme", menu=th_menu)
 
         menu.add_separator()
@@ -808,74 +837,115 @@ class DesktopWidget:
         try:
             if self.quit_app:
                 menu.add_separator()
-                menu.add_command(label="    Quit Wellbeing", command=self.quit_app)
+                menu.add_command(label=f"    Quit {PRODUCT_NAME}", command=self.quit_app)
             menu.tk_popup(event.x_root, event.y_root)
         finally:
             menu.grab_release()
 
-    def _make_icon_btn(self, parent, kind, cmd, p, btn_size, icon_px=None):
+    def _bind_button(self, c, draw_state, cmd, contextual=False):
+        c._draw_state = draw_state
+        c._btn_state = "normal"
+        draw_state("normal")
+        down = False
+
+        def inside(e):
+            w, h = c.winfo_width(), c.winfo_height()
+            return 0 <= e.x < w and 0 <= e.y < h
+
+        def motion(e):
+            state = ("press" if down else "hover") if inside(e) else "normal"
+            if c._btn_state != state:
+                draw_state(state)
+
+        def press(e):
+            nonlocal down
+            down = inside(e)
+            motion(e)
+
+        def release(e):
+            nonlocal down
+            clicked = down and inside(e)
+            down = False
+            motion(e)
+            if clicked:
+                cmd()
+
+        def focus_in(_e):
+            if contextual:
+                self._focused_controls.add(c)
+                self._sync_contextual_controls()
+            draw_state("hover")
+
+        def focus_out(_e):
+            if contextual:
+                self._focused_controls.discard(c)
+                self._sync_contextual_controls()
+            else:
+                draw_state("normal")
+
+        c.configure(takefocus=True)
+        c.bind("<Enter>", motion)
+        c.bind("<Motion>", motion)
+        c.bind("<FocusIn>", focus_in)
+        c.bind("<FocusOut>", focus_out)
+        c.bind("<Leave>", lambda e: draw_state("normal"))
+        c.bind("<ButtonPress-1>", press)
+        c.bind("<ButtonRelease-1>", release)
+        c.bind("<Return>", lambda e: cmd())
+        c.bind("<space>", lambda e: cmd())
+        c.bind("<Button-3>", self._show_menu)
+        return c
+
+    def _make_icon_btn(self, parent, kind, cmd, p, btn_size, contextual=False, sticky_when=None):
+        """Quiet borderless icon button with subtle hover pill and no harsh rims."""
         tk = self._tk
-        icon_px = icon_px or btn_size
         c = tk.Canvas(parent, width=btn_size, height=btn_size, bg=p["bg"],
                       highlightthickness=0, bd=0, cursor="hand2")
         c._icon_kind = kind
         c._btn_size = btn_size
-        c._icon_state = "normal"
+        c._btn_state = "normal"
 
         def draw_state(state):
-            c._icon_state = state
+            c._btn_state = state
             cur_kind = c._icon_kind
+            sticky = bool(sticky_when and sticky_when())
+            if contextual and not self._controls_revealed() and not sticky:
+                c.delete("all")
+                return
             hover_fill = None
-            fg = p["muted"]
+            fg = p["accent_tint"] if sticky and state == "normal" else p["muted"]
             if state == "hover":
                 hover_fill = p["surface_hover"]
                 fg = p["ink"]
+                if cur_kind == "close":
+                    hover_fill = _mix("#d64550", p["bg"], 0.20)
+                    fg = "#ff7d87" if widget_themes.luminance(p["bg"]) < 0.2 else "#b02632"
             elif state == "press":
                 hover_fill = p["surface_press"]
                 fg = p["ink"]
             key = ("icon_btn", p["name"], btn_size, cur_kind, fg, hover_fill)
-            photo = self._cached_photo(
-                key, lambda: render_vector_icon(btn_size, cur_kind, fg, p["bg"], hover_fill, radius=btn_size * 0.34)
-            )
+            glyph_sz = max(12, round(btn_size * 0.62))
+
+            def make_icon():
+                base = Image.new("RGBA", (btn_size, btn_size), _hex_rgb(p["bg"]) + (255,))
+                if hover_fill:
+                    pill = render_pill_button(btn_size, btn_size, btn_size * 0.30, p["bg"], hover_fill)
+                    base = pill
+                glyph = render_vector_icon(glyph_sz, cur_kind, fg, stroke_scale=1.18)
+                offset = (btn_size - glyph_sz) // 2
+                base.alpha_composite(glyph, (offset, offset))
+                return base
+
+            photo = self._cached_photo(key, make_icon)
             c.delete("all")
             c.create_image(btn_size / 2, btn_size / 2, image=photo)
 
-        c._draw_state = draw_state
-        draw_state("normal")
-
-        pressed = {"inside": False, "down": False}
-
-        def on_enter(_):
-            pressed["inside"] = True
-            draw_state("press" if pressed["down"] else "hover")
-
-        def on_leave(_):
-            pressed["inside"] = False
-            draw_state("normal")
-
-        def on_press(_):
-            pressed["down"] = True
-            pressed["inside"] = True
-            draw_state("press")
-
-        def on_release(e):
-            was_down = pressed["down"]
-            pressed["down"] = False
-            inside = 0 <= e.x <= c.winfo_width() and 0 <= e.y <= c.winfo_height()
-            draw_state("hover" if inside else "normal")
-            if was_down and inside:
-                cmd()
-
-        c.bind("<Enter>", on_enter)
-        c.bind("<Leave>", on_leave)
-        c.bind("<ButtonPress-1>", on_press)
-        c.bind("<ButtonRelease-1>", on_release)
-        return c
+        return self._bind_button(c, draw_state, cmd, contextual=contextual)
 
     def _make_pill_button(self, parent, width, height, radius, kind, text, cmd, p, primary=False):
-        """Render a crisp rounded button with vector icon, hover and pressed states."""
+        """Render a clean rounded button with vector icon, hover, and pressed states."""
         tk = self._tk
-        font = self._fonts["btn_bold" if primary else "btn"]
+        font = self._fonts["btn"]
         c = tk.Canvas(parent, width=width, height=height, bg=p["bg"],
                       highlightthickness=0, bd=0, cursor="hand2")
         c._btn_text = text
@@ -886,22 +956,20 @@ class DesktopWidget:
             c._btn_state = state
             if primary:
                 fill = {"normal": p["accent"], "hover": p["accent_hover"], "press": p["accent_press"]}[state]
-                border = None
                 fg = p["accent_text"]
             else:
                 fill = {"normal": p["btn_bg"], "hover": p["btn_hover"], "press": p["btn_press"]}[state]
-                border = p["btn_border"]
                 fg = p["ink"]
-            key = ("pill_btn", p["name"], width, height, radius, fill, border)
+            key = ("pill_btn", p["name"], width, height, round(radius, 1), fill)
             bg_photo = self._cached_photo(
-                key, lambda: render_pill_button(width, height, radius, p["bg"], fill, border=border, border_w=max(1, self._scale * 0.9))
+                key, lambda: render_pill_button(width, height, radius, p["bg"], fill)
             )
             c.delete("all")
             c.create_image(width / 2, height / 2, image=bg_photo)
 
-            icon_sz = max(12, self._px(14))
-            gap = self._px(6)
-            label_text = _fit_text(c._btn_text, font, width - icon_sz - gap - self._px(16))
+            icon_sz = max(11, self._px(13))
+            gap = self._px(5)
+            label_text = _fit_text(c._btn_text, font, width - icon_sz - gap - self._px(12))
             text_w = font.measure(label_text)
             total_w = icon_sz + gap + text_w
             start_x = (width - total_w) / 2
@@ -909,7 +977,7 @@ class DesktopWidget:
 
             icon_key = ("btn_icon", p["name"], icon_sz, c._btn_kind, fg, fill)
             icon_photo = self._cached_photo(
-                icon_key, lambda: render_vector_icon(icon_sz, c._btn_kind, fg, bg_hex=fill, stroke_scale=1.15)
+                icon_key, lambda: render_vector_icon(icon_sz, c._btn_kind, fg, stroke_scale=1.18)
             )
             if primary:
                 c.create_text(start_x + text_w / 2, cy, text=label_text, fill=fg, font=font)
@@ -918,271 +986,307 @@ class DesktopWidget:
                 c.create_image(start_x + icon_sz / 2, cy, image=icon_photo)
                 c.create_text(start_x + icon_sz + gap + text_w / 2, cy, text=label_text, fill=fg, font=font)
 
-        c._draw_state = draw_state
-        draw_state("normal")
-
-        pressed = {"down": False}
-
-        def on_enter(_):
-            draw_state("press" if pressed["down"] else "hover")
-
-        def on_leave(_):
-            draw_state("normal")
-
-        def on_press(_):
-            pressed["down"] = True
-            draw_state("press")
-
-        def on_release(e):
-            was_down = pressed["down"]
-            pressed["down"] = False
-            inside = 0 <= e.x <= c.winfo_width() and 0 <= e.y <= c.winfo_height()
-            draw_state("hover" if inside else "normal")
-            if was_down and inside:
-                cmd()
-
-        c.bind("<Enter>", on_enter)
-        c.bind("<Leave>", on_leave)
-        c.bind("<ButtonPress-1>", on_press)
-        c.bind("<ButtonRelease-1>", on_release)
-        return c
+        return self._bind_button(c, draw_state, cmd)
 
     def _build_ui(self):
-        tk = self._tk
         self._clear_container()
         self._paint_key = None
         p = _resolve_palette(self.cfg.get("widget_theme", "system"))
         self._palette = p
         self._scale = self._dpi_scale()
         self._body_family, self._display_family = _pick_fonts(self._root)
-        # Purge stale photo cache when theme or scale changes markedly.
-        cache_sig = (p["name"], round(self._scale, 2))
+        cache_sig = (p["name"], p["bg"], p["accent"], round(self._scale, 2))
         if getattr(self, "_cache_sig", None) != cache_sig:
             self._photos.clear()
             self._cache_sig = cache_sig
 
         s = self._scale
         self._fonts.clear()
-        self._font("brand", self._display_family, 15 * s, "bold")
-        self._font("pill", self._body_family, 10.5 * s, "bold")
-        self._font("hero_label", self._body_family, 11.5 * s, "bold")
-        self._font("hero_sub", self._body_family, 11.5 * s, "normal")
-        self._font("section", self._display_family, 12.5 * s, "bold")
-        self._font("count", self._body_family, 10 * s, "bold")
-        self._font("app_name", self._body_family, 12 * s, "normal")
-        self._font("app_time", self._body_family, 11.5 * s, "bold")
-        self._font("badge", self._display_family, 12.5 * s, "bold")
-        self._font("empty_title", self._display_family, 12 * s, "bold")
+        self._font("status_hdr", self._body_family, 11 * s, "bold")
+        self._font("section", self._body_family, 11 * s, "bold")
+        self._font("count", self._body_family, 10.5 * s, "normal")
+        self._font("app_name", self._body_family, 11.5 * s, "normal")
+        self._font("app_time", self._body_family, 11 * s, "bold")
+        self._font("badge", self._display_family, 11 * s, "bold")
+        self._font("badge_sm", self._display_family, 9.5 * s, "bold")
+        self._font("empty_title", self._display_family, 11.5 * s, "bold")
         self._font("empty_sub", self._body_family, 10.5 * s, "normal")
         self._font("btn", self._body_family, 11.5 * s, "bold")
-        self._font("btn_bold", self._body_family, 11.5 * s, "bold")
-        self._font("compact_sub", self._body_family, 10.5 * s, "normal")
+        self._font("compact_sub", self._body_family, 11 * s, "normal")
+        self._font("minimal_sub", self._body_family, 10.5 * s, "normal")
 
-        # Windows 11 DWM already renders a subtle rounded outer border around DWMWCP_ROUND windows.
-        bw = 0 if self._win11_rounded else 1
+        layout = self._layout()
+        self._corner_radius = 18 if layout in ("minimal", "compact") else 16
+        bw = 0 if self._win11_rounded or p.get("glass") else 1
         self._container.configure(bg=p["bg"], highlightbackground=p["border"],
                                   highlightcolor=p["border"], bd=0, highlightthickness=bw)
 
-        if self.cfg.get("widget_compact", False):
+        self._small_ring = None
+        self._hero_canvas = None
+        self._compact_readout = None
+        self._status_icon = None
+        self._status_text = None
+        self._pause_btn_canvas = None
+        self._dash_btn_canvas = None
+        self._pause_btn_label = None
+        self._dash_btn_label = None
+        self._app_rows = []
+        self._row_bars = []
+
+        if layout == "minimal":
+            self._build_minimal(p)
+        elif layout == "compact":
             self._build_compact(p)
         else:
             self._build_detailed(p)
 
-    def _build_compact(self, p):
-        tk = self._tk
-        width = self._px(274)
-        pad_x = self._px(12)
-        pad_y = self._px(10)
-        mascot_sz = self._px(44)
-        btn_sz = self._px(26)
-        btn_gap = self._px(2)
-        mid_gap = self._px(11)
+    def _inset_panel(self, shell, p, pad_x, pad_y):
+        if p.get("glass"):
+            rim = self._tk.Canvas(shell, highlightthickness=0, bd=0, width=1, height=1, bg=p["bg"])
+            rim.place(x=0, y=0, relwidth=1, relheight=1)
+            self._bind_drag_and_menu(rim)
+            radius = self._px(self._corner_radius)
 
-        num_font = tkfont.Font(root=self._root, family=self._display_family, size=-self._px(22), weight="bold")
-        sub_h = self._fonts["compact_sub"].metrics("linespace")
-        text_block_h = num_font.metrics("linespace") + sub_h + self._px(1)
-        inner_h = max(mascot_sz, text_block_h, btn_sz)
-        height = inner_h + pad_y * 2
+            def resize(event):
+                size = event.width, event.height
+                if min(size) < 6:
+                    return
+                rim.photo = self._cached_photo(
+                    ("rim", p["name"], size, radius),
+                    lambda: _glass_surface(Image.new("RGBA", size, p["bg"]), radius, p["bg"], border_alpha=24),
+                )
+                rim.delete("all")
+                rim.create_image(0, 0, anchor="nw", image=rim.photo)
+
+            rim.bind("<Configure>", resize)
+        panel = self._tk.Frame(shell, bg=p["bg"])
+        panel.pack(fill="both", expand=True, padx=pad_x, pady=pad_y)
+        self._bind_drag_and_menu(panel)
+        return panel
+
+    def _build_minimal(self, p):
+        tk = self._tk
+        pad_x = self._px(12)
+        pad_y = self._px(8)
+        ring_size = self._px(36)
+        gap = self._px(10)
+
+        num_font = tkfont.Font(root=self._root, family=self._display_family, size=-self._px(18), weight="bold")
+        sub_h = self._fonts["minimal_sub"].metrics("linespace")
+        readout_h = num_font.metrics("linespace") + self._px(1)
+        min_text_w = max(self._px(88), num_font.measure("23h 59m") + self._px(6),
+                         self._fonts["minimal_sub"].measure("Unavailable") + self._px(14))
+        width = max(self._px(160), pad_x * 2 + ring_size + gap + min_text_w)
+        height = max(self._px(56), max(ring_size, readout_h + sub_h) + pad_y * 2)
 
         shell = tk.Frame(self._container, bg=p["bg"], width=width, height=height)
         shell.pack_propagate(False)
         shell.pack(fill="both", expand=True)
         self._bind_drag_and_menu(shell)
+        shell.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
-        wrap = tk.Frame(shell, bg=p["bg"], padx=pad_x, pady=pad_y)
-        wrap.pack(fill="both", expand=True)
-        self._bind_drag_and_menu(wrap)
+        wrap = self._inset_panel(shell, p, pad_x, pad_y)
+        wrap.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
-        # Miniature cloud mascot badge on left
-        self._compact_mascot = tk.Canvas(wrap, width=mascot_sz, height=mascot_sz,
-                                         bg=p["bg"], highlightthickness=0, bd=0, cursor="hand2")
-        self._compact_mascot.pack(side="left", anchor="center")
-        self._bind_drag_and_menu(self._compact_mascot)
-        self._compact_mascot.bind("<Double-Button-1>", lambda e: self._open_dashboard())
-
-        # Pack right icon buttons BEFORE flexible text column so buttons never clip.
-        btns = tk.Frame(wrap, bg=p["bg"])
-        btns.pack(side="right", anchor="center")
-        self._pause_btn_canvas = self._make_icon_btn(btns, "pause", self._toggle_pause, p, btn_sz)
-        self._pause_btn_canvas.pack(side="left", padx=(0, btn_gap))
-        self._make_icon_btn(btns, "expand", self._toggle_compact, p, btn_sz).pack(side="left", padx=(0, btn_gap))
-        self._make_icon_btn(btns, "open", self._open_dashboard, p, btn_sz).pack(side="left")
+        self._ring_size = ring_size
+        self._small_ring = tk.Canvas(wrap, width=ring_size, height=ring_size,
+                                     highlightthickness=0, bd=0, bg=p["bg"])
+        self._small_ring.pack(side="left", anchor="center")
+        self._bind_drag_and_menu(self._small_ring)
+        self._small_ring.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
         mid = tk.Frame(wrap, bg=p["bg"])
-        mid.pack(side="left", fill="both", expand=True, padx=(mid_gap, self._px(6)))
+        mid.pack(side="left", fill="x", expand=True, padx=(gap, 0), anchor="center")
         self._bind_drag_and_menu(mid)
+        mid.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
-        mid_inner = tk.Frame(mid, bg=p["bg"])
-        mid_inner.pack(fill="x", expand=True, anchor="w")
-        self._bind_drag_and_menu(mid_inner)
-
-        self._root.update_idletasks()
-        avail_w = max(40, width - pad_x * 2 - mascot_sz - btns.winfo_reqwidth() - mid_gap - self._px(6))
+        avail_w = max(48, width - pad_x * 2 - ring_size - gap)
         self._compact_text_w = avail_w
-        self._compact_mascot_sz = mascot_sz
+        self._compact_base_px = self._px(18)
 
-        # Screen-time Canvas (large number + smaller unit letters, matching dashboard hero)
-        readout_h = num_font.metrics("linespace") + self._px(2)
-        self._compact_readout = tk.Canvas(mid_inner, width=avail_w, height=readout_h,
+        self._compact_readout = tk.Canvas(mid, width=avail_w, height=readout_h,
                                           bg=p["bg"], highlightthickness=0, bd=0)
         self._compact_readout.pack(fill="x", anchor="w")
         self._bind_drag_and_menu(self._compact_readout)
         self._compact_readout.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
-        self._status_row = tk.Frame(mid_inner, bg=p["bg"])
+        self._status_row = tk.Frame(mid, bg=p["bg"])
         self._status_row.pack(fill="x", anchor="w")
-        dot_sz = self._px(10)
-        self._status_dot = tk.Canvas(self._status_row, width=dot_sz, height=dot_sz,
-                                     bg=p["bg"], highlightthickness=0, bd=0)
-        self._status_dot.pack(side="left")
-        self._status_text = tk.Label(self._status_row, text="Tracking", bg=p["bg"],
+        self._status_icon_sz = self._px(8)
+        self._status_icon = tk.Canvas(self._status_row, width=self._status_icon_sz, height=self._status_icon_sz,
+                                      bg=p["bg"], highlightthickness=0, bd=0)
+        self._status_icon.pack(side="left", padx=(0, self._px(5)), anchor="center")
+        self._status_text = tk.Label(self._status_row, text="Starting", bg=p["bg"],
+                                     fg=p["muted"], font=self._fonts["minimal_sub"],
+                                     anchor="w", padx=0, pady=0, bd=0)
+        self._status_text.pack(side="left", anchor="center")
+        self._status_width = max(24, avail_w - self._status_icon_sz - self._px(5))
+        for w in (self._status_row, self._status_icon, self._status_text):
+            self._bind_drag_and_menu(w)
+            w.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+    def _build_compact(self, p):
+        tk = self._tk
+        pad_x = self._px(14)
+        pad_y = self._px(12)
+        ring_size = self._px(44)
+        mid_gap = self._px(12)
+        rail_gap = self._px(6)
+        btn_sz = self._px(26)
+        btn_gap = self._px(2)
+
+        num_font = tkfont.Font(root=self._root, family=self._display_family, size=-self._px(23), weight="bold")
+        sub_h = max(self._px(15), self._fonts["compact_sub"].metrics("linespace"))
+        readout_h = num_font.metrics("linespace") + self._px(1)
+        text_block_h = readout_h + sub_h + self._px(1)
+        inner_h = max(ring_size, text_block_h, btn_sz)
+        height = max(self._px(72), inner_h + pad_y * 2)
+
+        rail_w = btn_sz * 2 + btn_gap
+        min_text_w = max(self._px(122), num_font.measure("23h 59m") + self._px(10))
+        width = max(self._px(280), pad_x * 2 + ring_size + mid_gap + min_text_w + rail_gap + rail_w)
+
+        shell = tk.Frame(self._container, bg=p["bg"], width=width, height=height)
+        shell.pack_propagate(False)
+        shell.pack(fill="both", expand=True)
+        self._bind_drag_and_menu(shell)
+        shell.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+        wrap = self._inset_panel(shell, p, pad_x, pad_y)
+        wrap.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+        # Fixed trailing area packed first so ring, total, and app name never shift on hover/focus.
+        btns = tk.Frame(wrap, bg=p["bg"], width=rail_w, height=btn_sz)
+        btns.pack_propagate(False)
+        btns.pack(side="right", anchor="center", padx=(rail_gap, 0))
+        self._pause_btn_canvas = self._make_icon_btn(
+            btns, "pause", self._toggle_pause, p, btn_sz,
+            contextual=True, sticky_when=lambda: self._is_paused_state,
+        )
+        self._pause_btn_canvas.pack(side="left", padx=(0, btn_gap))
+        self._dash_btn_canvas = self._make_icon_btn(
+            btns, "open", self._open_dashboard, p, btn_sz, contextual=True
+        )
+        self._dash_btn_canvas.pack(side="left")
+
+        self._ring_size = ring_size
+        self._small_ring = tk.Canvas(wrap, width=ring_size, height=ring_size,
+                                     highlightthickness=0, bd=0, bg=p["bg"])
+        self._small_ring.pack(side="left", anchor="center")
+        self._bind_drag_and_menu(self._small_ring)
+        self._small_ring.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+        mid = tk.Frame(wrap, bg=p["bg"])
+        mid.pack(side="left", fill="x", expand=True, padx=(mid_gap, 0), anchor="center")
+        self._bind_drag_and_menu(mid)
+        mid.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+        avail_w = max(60, width - pad_x * 2 - ring_size - mid_gap - rail_gap - rail_w)
+        self._compact_text_w = avail_w
+        self._compact_base_px = self._px(23)
+
+        self._compact_readout = tk.Canvas(mid, width=avail_w, height=readout_h,
+                                          bg=p["bg"], highlightthickness=0, bd=0)
+        self._compact_readout.pack(fill="x", anchor="w")
+        self._bind_drag_and_menu(self._compact_readout)
+        self._compact_readout.bind("<Double-Button-1>", lambda e: self._open_dashboard())
+
+        self._status_row = tk.Frame(mid, bg=p["bg"])
+        self._status_row.pack(fill="x", anchor="w", pady=(self._px(1), 0))
+        self._status_icon_sz = self._px(14)
+        self._status_icon = tk.Canvas(self._status_row, width=self._status_icon_sz, height=self._status_icon_sz,
+                                      bg=p["bg"], highlightthickness=0, bd=0)
+        self._status_icon.pack(side="left", padx=(0, self._px(6)))
+        self._status_text = tk.Label(self._status_row, text="Starting", bg=p["bg"],
                                      fg=p["muted"], font=self._fonts["compact_sub"],
                                      anchor="w", padx=0, pady=0, bd=0)
-        self._status_text.pack(side="left", padx=(self._px(4), 0))
-        for w in (self._status_row, self._status_dot, self._status_text):
+        self._status_text.pack(side="left")
+        self._status_width = max(24, avail_w - self._status_icon_sz - self._px(6))
+        for w in (self._status_row, self._status_icon, self._status_text):
             self._bind_drag_and_menu(w)
-
-        self._status_width = max(24, avail_w - dot_sz - self._px(4))
-        self._compact_dot_sz = dot_sz
-
-        self._app_rows = []
-        self._pause_btn_label = None
-        self._dash_btn_label = None
-        self._hero_canvas = None
-        self._root.update_idletasks()
-        shell.configure(height=max(height, wrap.winfo_reqheight()))
+            w.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
     def _build_detailed(self, p):
         tk = self._tk
-        width = self._px(296)
         pad_x = self._px(16)
         pad_y = self._px(14)
+        base_width = self._px(252)
+        min_btn_sum = (self._fonts["btn"].measure("Dashboard") + self._px(28)
+                       + self._fonts["btn"].measure("Resume") + self._px(28) + self._px(8))
+        width = max(base_width, min_btn_sum + pad_x * 2)
         inner_w = width - pad_x * 2
 
         shell = tk.Frame(self._container, bg=p["bg"], width=width)
         shell.pack(fill="both", expand=True)
         self._bind_drag_and_menu(shell)
 
-        outer = tk.Frame(shell, bg=p["bg"], padx=pad_x, pady=pad_y)
-        outer.pack(fill="both", expand=True)
-        self._bind_drag_and_menu(outer)
+        outer = self._inset_panel(shell, p, pad_x, pad_y)
 
-        # ── Header ──
+        # Quiet header: status dot + word on left, compact borderless utility icons on right.
         hdr = tk.Frame(outer, bg=p["bg"])
-        hdr.pack(fill="x", pady=(0, self._px(12)))
+        hdr.pack(fill="x", pady=(0, self._px(10)))
         self._bind_drag_and_menu(hdr)
 
-        # Reserve right action icons before left brand + status pill.
         win_btns = tk.Frame(hdr, bg=p["bg"])
         win_btns.pack(side="right", anchor="center")
-        hbtn_sz = self._px(26)
+        hbtn_sz = self._px(24)
         self._make_icon_btn(win_btns, "collapse", self._toggle_compact, p, hbtn_sz).pack(side="left", padx=(0, self._px(2)))
         self._make_icon_btn(win_btns, "close", lambda: self.set_visible(False), p, hbtn_sz).pack(side="left")
 
-        brand_wrap = tk.Frame(hdr, bg=p["bg"])
-        brand_wrap.pack(side="left", anchor="center")
-        logo_sz = self._px(24)
-        self._logo_canvas = tk.Canvas(brand_wrap, width=logo_sz, height=logo_sz,
-                                      bg=p["bg"], highlightthickness=0, bd=0)
-        self._logo_canvas.pack(side="left")
-        logo_photo = self._cached_photo(("logo", logo_sz, False), lambda: render_brand_logo(logo_sz, False))
-        self._logo_canvas.create_image(logo_sz / 2, logo_sz / 2, image=logo_photo)
-        title_lbl = tk.Label(brand_wrap, text="Wellbeing", bg=p["bg"], fg=p["ink"],
-                             font=self._fonts["brand"], padx=0, pady=0, bd=0)
-        title_lbl.pack(side="left", padx=(self._px(7), self._px(8)))
-
-        dot_sz = self._px(14)
-        self._status_dot = tk.Canvas(brand_wrap, width=dot_sz, height=dot_sz,
+        status_wrap = tk.Frame(hdr, bg=p["bg"])
+        status_wrap.pack(side="left", anchor="center")
+        self._header_dot = tk.Canvas(status_wrap, width=self._px(8), height=self._px(8),
                                      bg=p["bg"], highlightthickness=0, bd=0)
-        self._status_dot.pack(side="left")
-        self._header_status_lbl = tk.Label(brand_wrap, text="", bg=p["bg"], fg=p["ok"],
-                                           font=self._fonts["pill"], padx=0, pady=0, bd=0)
-        self._header_status_lbl.pack(side="left", padx=(self._px(2), 0))
-        self._header_dot_sz = dot_sz
-        self._header_logo_sz = logo_sz
-
-        for w in (brand_wrap, self._logo_canvas, title_lbl, self._status_dot, self._header_status_lbl):
+        self._header_dot.pack(side="left", padx=(0, self._px(6)))
+        self._header_status_lbl = tk.Label(status_wrap, text="", bg=p["bg"], fg=p["muted"],
+                                           font=self._fonts["status_hdr"], padx=0, pady=0, bd=0)
+        self._header_status_lbl.pack(side="left")
+        for w in (status_wrap, self._header_dot, self._header_status_lbl):
             self._bind_drag_and_menu(w)
-
         self._root.update_idletasks()
-        used_hdr = (logo_sz + title_lbl.winfo_reqwidth() + self._px(15)
-                    + dot_sz + self._px(2) + win_btns.winfo_reqwidth() + self._px(8))
-        self._header_status_w = max(24, inner_w - used_hdr)
+        self._header_status_w = max(24, inner_w - win_btns.winfo_reqwidth() - self._px(20))
 
-        # ── Hero section (lavender gradient + concentric orb + cloud mascot) ──
-        hero_min_h = self._px(124)
-        hero_pad_x = self._px(16)
-        hero_pad_y = self._px(14)
-        mascot_zone_w = self._px(110)
-        label_h = self._fonts["hero_label"].metrics("linespace")
-        sub_h = self._fonts["hero_sub"].metrics("linespace")
+        # Horizontal hero: clean 56px screen-time ring + prominent total + current app line.
+        hero_pad_x = self._px(12)
+        hero_pad_y = self._px(12)
+        self._wheel_size = self._px(56)
         big_h = tkfont.Font(root=self._root, family=self._display_family,
-                            size=-self._px(38), weight="bold").metrics("linespace")
-        hero_h = max(hero_min_h, hero_pad_y * 2 + label_h + self._px(10) + big_h + self._px(4) + sub_h)
+                            size=-self._px(26), weight="bold").metrics("linespace")
+        sub_h = max(self._px(15), self._fonts["compact_sub"].metrics("linespace"))
+        hero_h = max(self._wheel_size + hero_pad_y * 2, big_h + sub_h + self._px(4) + hero_pad_y * 2)
         self._hero_w = inner_w
         self._hero_h = hero_h
         self._hero_pad_x = hero_pad_x
         self._hero_pad_y = hero_pad_y
-        self._hero_radius = self._px(20)
-        self._hero_mascot_zone = mascot_zone_w
-        self._hero_text_w = max(80, inner_w - mascot_zone_w - hero_pad_x - self._px(4))
+        self._hero_radius = self._px(14)
+        self._hero_text_w = max(60, inner_w - hero_pad_x * 2 - self._wheel_size - self._px(12))
 
         self._hero_canvas = tk.Canvas(outer, width=inner_w, height=hero_h,
                                       bg=p["bg"], highlightthickness=0, bd=0, cursor="hand2")
-        self._hero_canvas.pack(fill="x", pady=(0, self._px(14)))
+        self._hero_canvas.pack(fill="x", pady=(0, self._px(12)))
         self._bind_drag_and_menu(self._hero_canvas)
         self._hero_canvas.bind("<Double-Button-1>", lambda e: self._open_dashboard())
 
-        # ── Activity breakdown header ──
+        # Section header
         sec = tk.Frame(outer, bg=p["bg"])
-        sec.pack(fill="x", pady=(0, self._px(8)))
+        sec.pack(fill="x", pady=(0, self._px(6)))
         self._bind_drag_and_menu(sec)
-
-        sec_icon_sz = self._px(14)
-        sec_icon = tk.Canvas(sec, width=sec_icon_sz, height=sec_icon_sz,
-                             bg=p["bg"], highlightthickness=0, bd=0)
-        sec_icon.pack(side="left")
-        sec_photo = self._cached_photo(
-            ("sec_grid", p["name"], sec_icon_sz),
-            lambda: render_vector_icon(sec_icon_sz, "grid", p["accent_tint"], bg_hex=p["bg"], stroke_scale=1.15)
-        )
-        sec_icon.create_image(sec_icon_sz / 2, sec_icon_sz / 2, image=sec_photo)
-        sec_lbl = tk.Label(sec, text="Top apps", bg=p["bg"], fg=p["ink"],
+        sec_lbl = tk.Label(sec, text="Top apps", bg=p["bg"], fg=p["muted"],
                            font=self._fonts["section"], padx=0, pady=0, bd=0)
-        sec_lbl.pack(side="left", padx=(self._px(6), self._px(6)))
-        self._count_chip = tk.Canvas(sec, width=self._px(22), height=self._px(18),
-                                     bg=p["bg"], highlightthickness=0, bd=0)
-        self._count_chip.pack(side="left", pady=(self._px(2), 0))
-        for w in (sec_icon, sec_lbl, self._count_chip):
+        sec_lbl.pack(side="left")
+        self._count_lbl = tk.Label(sec, text="", bg=p["bg"], fg=p["muted"],
+                                   font=self._fonts["count"], padx=0, pady=0, bd=0)
+        self._count_lbl.pack(side="right")
+        for w in (sec_lbl, self._count_lbl):
             self._bind_drag_and_menu(w)
 
-        # ── Top 3 apps rows (steady 3-slot container height) ──
-        badge_sz = self._px(30)
-        bar_h = max(4, self._px(5))
-        row_pad_y = self._px(5)
-        row_gap_x = self._px(10)
+        # Steady 3-slot Top apps list
+        badge_sz = self._px(24)
+        bar_h = max(3, self._px(3.5))
+        row_pad_y = self._px(4)
+        row_gap_x = self._px(9)
         self._badge_sz = badge_sz
-        self._badge_radius = self._px(10)
+        self._badge_radius = self._px(7)
         self._bar_h = bar_h
         self._row_text_w = max(60, inner_w - badge_sz - row_gap_x)
 
@@ -1191,11 +1295,10 @@ class DesktopWidget:
         self._rows_holder = rows_holder
         self._app_rows = []
         self._row_bars = []
-        self._row_bar_widths = []
 
         name_h = self._fonts["app_name"].metrics("linespace")
         time_h = self._fonts["app_time"].metrics("linespace")
-        row_content_h = max(badge_sz, max(name_h, time_h) + self._px(5) + bar_h)
+        row_content_h = max(badge_sz, max(name_h, time_h) + self._px(4) + bar_h)
         row_total_h = row_content_h + row_pad_y * 2
         slots_h = row_total_h * 3
         rows_holder.configure(height=slots_h)
@@ -1215,117 +1318,118 @@ class DesktopWidget:
             top_line.pack(fill="x")
             time_lbl = tk.Label(top_line, text="", bg=p["bg"], fg=p["ink"],
                                 font=self._fonts["app_time"], anchor="e", padx=0, pady=0, bd=0)
-            # Reserve duration width BEFORE allocating flexible app name space.
             time_lbl.pack(side="right")
             name_lbl = tk.Label(top_line, text="", bg=p["bg"], fg=p["ink"],
                                 font=self._fonts["app_name"], anchor="w", padx=0, pady=0, bd=0)
-            name_lbl.pack(side="left", fill="x", expand=True, padx=(0, self._px(8)))
+            name_lbl.pack(side="left", fill="x", expand=True, padx=(0, self._px(6)))
 
             bar_canvas = tk.Canvas(body, width=self._row_text_w, height=bar_h,
                                    bg=p["bg"], highlightthickness=0, bd=0)
-            bar_canvas.pack(fill="x", pady=(self._px(5), 0))
+            bar_canvas.pack(fill="x", pady=(self._px(4), 0))
 
             for w in (rf, swatch, body, top_line, name_lbl, time_lbl, bar_canvas):
                 self._bind_drag_and_menu(w)
             self._app_rows.append((rf, swatch, name_lbl, time_lbl))
             self._row_bars.append(bar_canvas)
 
-        # Clean centered empty state matching the dashboard palette
         empty_box = tk.Frame(rows_holder, bg=p["bg"])
-        empty_icon_sz = self._px(34)
+        empty_icon_sz = self._px(28)
         empty_ic = tk.Canvas(empty_box, width=empty_icon_sz, height=empty_icon_sz,
                              bg=p["bg"], highlightthickness=0, bd=0)
-        empty_ic.pack(pady=(0, self._px(6)))
+        empty_ic.pack(pady=(0, self._px(5)))
         ei_bg = _mix(p["accent_tint"], p["bg"], 0.14)
         ei_bg_photo = self._cached_photo(
             ("empty_bg", p["name"], empty_icon_sz),
-            lambda: render_app_badge_bg(empty_icon_sz, round(empty_icon_sz * 0.34), ei_bg, p["bg"])
+            lambda: render_app_badge_bg(empty_icon_sz, round(empty_icon_sz * 0.30), ei_bg, p["bg"]),
         )
         ei_fg_photo = self._cached_photo(
-            ("empty_fg", p["name"], self._px(16)),
-            lambda: render_vector_icon(self._px(16), "monitor", p["accent_tint"], bg_hex=ei_bg, stroke_scale=1.15)
+            ("empty_fg", p["name"], self._px(14)),
+            lambda: render_vector_icon(self._px(14), "monitor", p["accent_tint"], bg_hex=ei_bg, stroke_scale=1.15),
         )
         empty_ic.create_image(empty_icon_sz / 2, empty_icon_sz / 2, image=ei_bg_photo)
         empty_ic.create_image(empty_icon_sz / 2, empty_icon_sz / 2, image=ei_fg_photo)
         et = tk.Label(empty_box, text="No activity yet", bg=p["bg"], fg=p["ink"],
                       font=self._fonts["empty_title"], padx=0, pady=0, bd=0)
         et.pack()
-        es = tk.Label(empty_box, text="Apps appear here as you work", bg=p["bg"], fg=p["muted"],
+        es = tk.Label(empty_box, text="Apps appear as you work", bg=p["bg"], fg=p["muted"],
                       font=self._fonts["empty_sub"], padx=0, pady=0, bd=0)
-        es.pack(pady=(self._px(2), 0))
+        es.pack(pady=(self._px(1), 0))
         for w in (empty_box, empty_ic, et, es):
             self._bind_drag_and_menu(w)
         self._empty_box = empty_box
 
-        # Reserve exact slots height (never shrinks or jumps when apps change)
-        rows_holder.pack(fill="x", pady=(0, self._px(14)))
+        rows_holder.pack(fill="x", pady=(0, self._px(12)))
 
-        # ── Bottom controls ──
-        btn_h = max(self._px(36), self._fonts["btn"].metrics("linespace") + self._px(16))
+        # Bottom actions (quiet, compact height)
+        btn_h = max(self._px(32), self._fonts["btn"].metrics("linespace") + self._px(12))
         btn_gap = self._px(8)
-        btn_r = self._px(12)
+        btn_r = self._px(9)
         bar = tk.Frame(outer, bg=p["bg"])
         bar.pack(fill="x")
-        pause_w = max(self._px(96), self._fonts["btn"].measure("Resume") + self._px(44))
-        dash_w = max(self._px(124), inner_w - pause_w - btn_gap)
+        pause_w = max(self._px(82), self._fonts["btn"].measure("Resume") + self._px(32))
+        dash_w = max(self._px(100), inner_w - pause_w - btn_gap)
         if dash_w + pause_w + btn_gap > inner_w:
-            pause_w = max(self._px(84), (inner_w - btn_gap) * 42 // 100)
+            pause_w = max(self._px(76), (inner_w - btn_gap) * 42 // 100)
             dash_w = inner_w - btn_gap - pause_w
 
         self._dash_btn_label = self._make_pill_button(
-            bar, dash_w, btn_h, btn_r, "arrow", "Open dashboard",
-            self._open_dashboard, p, primary=True
+            bar, dash_w, btn_h, btn_r, "arrow", "Dashboard",
+            self._open_dashboard, p, primary=True,
         )
         self._dash_btn_label.pack(side="left")
-
         self._pause_btn_label = self._make_pill_button(
             bar, pause_w, btn_h, btn_r, "pause", "Pause",
-            self._toggle_pause, p, primary=False
+            self._toggle_pause, p, primary=False,
         )
         self._pause_btn_label.pack(side="right")
 
         self._root.update_idletasks()
-        shell.configure(height=outer.winfo_reqheight())
+        shell.configure(height=max(self._px(292), outer.winfo_reqheight() + pad_y * 2))
         shell.pack_propagate(False)
-        self._donut_label = None
-        self._total_label = None
-        self._pause_btn_canvas = None
-        self._status_text = None
-        self._status_width = self._hero_text_w
 
     def _status_info(self, data):
+        """Return (dot_color, short_status, app_or_state_label, active_app_name, active_app_icon)."""
         p = self._palette
         paused = bool(data.get("paused"))
         raw = data.get("status", "starting")
         cur_app = _clean_text(data.get("current_app") or "")
-        apps = data.get("apps") or []
+        if cur_app.casefold() in _PRIVATE_LABELS:
+            cur_app = ""
         if paused:
-            return p["paused"], "Paused", "Tracking paused"
+            return p["paused"], "Paused", "Paused", "", None
         if raw == "active":
-            sub = f"Using {cur_app}" if cur_app else "Tracking active"
-            return p["ok"], "Tracking", sub
+            icon = None
+            if cur_app:
+                icon = data.get("current_app_icon") or next(
+                    (a.get("icon") for a in (data.get("apps") or []) if a.get("name") == cur_app and a.get("icon")),
+                    None,
+                )
+                if not icon:
+                    icon = logos.fallback("app", cur_app)
+            return p["ok"], "Tracking", (cur_app or "Tracking"), cur_app, icon
         if raw == "idle":
-            return p["idle"], "Away", "Away · not counting"
+            return p["idle"], "Away", "Away", "", None
         if raw == "excluded":
-            return p["paused"], "Excluded", "App excluded"
+            return p["paused"], "Excluded", "Excluded", "", None
         if raw == "locked":
-            return p["paused"], "Locked", "Screen locked"
+            return p["paused"], "Locked", "Locked", "", None
         if raw == "error":
-            return p["error"], "Unavailable", "Tracking unavailable"
+            return p["error"], "Unavailable", "Unavailable", "", None
         if raw == "offline":
-            return p["paused"], "Offline", "Tracker offline"
-        sub = f"{len(apps)} {'app' if len(apps) == 1 else 'apps'} used" if apps else "No activity yet"
-        return p["muted"], "Starting", sub
+            return p["paused"], "Offline", "Offline", "", None
+        apps = data.get("apps") or []
+        return p["muted"], "Starting", ("Ready" if apps else "No activity yet"), "", None
 
-    def _draw_mixed_duration(self, canvas, x, y, seconds, color, max_w, base_px, anchor="nw"):
-        """Draw duration with bold larger numerals and smaller unit letters (matching dashboard hero)."""
+    def _draw_mixed_duration(self, canvas, x, y, seconds, color, max_w, base_px, anchor="w"):
+        """Draw duration with bold larger numerals and baseline-aligned unit letters."""
         parts = _duration_parts(seconds)
         size = int(round(base_px))
-        min_size = max(14, self._px(16))
+        min_size = max(13, self._px(14))
         while size >= min_size:
             num_font = tkfont.Font(root=self._root, family=self._display_family, size=-size, weight="bold")
-            unit_font = tkfont.Font(root=self._root, family=self._display_family, size=-max(10, round(size * 0.56)), weight="bold")
-            space = max(4, round(size * 0.22))
+            unit_font = tkfont.Font(root=self._root, family=self._display_family,
+                                    size=-max(9, round(size * 0.56)), weight="bold")
+            space = max(3, round(size * 0.20))
             unit_gap = max(1, round(size * 0.05))
             total_w = 0
             for idx, (num, unit) in enumerate(parts):
@@ -1337,150 +1441,193 @@ class DesktopWidget:
             size -= 2
 
         num_asc = num_font.metrics("ascent")
-        baseline_y = y + num_asc
-        cur_x = x
+        num_desc = num_font.metrics("descent")
         if anchor == "w":
-            baseline_y = y + (num_asc - num_font.metrics("descent")) / 2
+            baseline_y = y + (num_asc - num_desc * 0.45) / 2
+        else:
+            baseline_y = y + num_asc - num_desc * 0.15
+        cur_x = x
         for idx, (num, unit) in enumerate(parts):
             if idx:
                 cur_x += space
             canvas.create_text(cur_x, baseline_y, text=num, fill=color, font=num_font, anchor="sw")
             cur_x += num_font.measure(num) + unit_gap
-            canvas.create_text(cur_x, baseline_y, text=unit, fill=color, font=unit_font, anchor="sw")
+            unit_y = baseline_y - num_desc + unit_font.metrics("descent")
+            canvas.create_text(cur_x, unit_y, text=unit, fill=color, font=unit_font, anchor="sw")
             cur_x += unit_font.measure(unit)
         return num_font.metrics("linespace")
 
-    def _paint_hero(self, data, hero_sub, paused):
+    def _paint_wheel(self, canvas, data, size, x, y, thickness=None, track_override=None):
+        apps = (data.get("apps") or [])[:6]
+        stroke = thickness if thickness is not None else max(3, round(size * 0.125))
+        pal = self._palette if track_override is None else {**self._palette, "track": track_override}
+        ring = render_donut(size, stroke, data.get("total", 0), apps, pal, bool(data.get("paused")))
+        photo = ImageTk.PhotoImage(ring, master=self._root)
+        canvas.wheel = photo
+        canvas.create_image(x, y, image=photo, tags="wheel")
+
+    def _make_current_app_icon(self, size, name, icon_uri, bg_hex):
+        p = self._palette
+        if icon_uri:
+            key = ("cur_logo", p["name"], size, bg_hex, icon_uri)
+            def build():
+                decoded = _decode_logo(icon_uri, size)
+                if decoded is None:
+                    raise ValueError("Invalid icon")
+                canvas = Image.new("RGBA", (size, size), _hex_rgb(bg_hex) + (255,))
+                canvas.alpha_composite(decoded, ((size - decoded.width) // 2, (size - decoded.height) // 2))
+                return canvas
+            try:
+                return self._cached_photo(key, build)
+            except (ValueError, OSError):
+                pass
+        initial = (name[:1].upper() if name else "?")
+        tint = p["series"][0]
+        chip_bg = _mix(tint, bg_hex, 0.22)
+        chip_fg = _mix(tint, p["ink"], 0.65)
+        key = ("cur_mono", p["name"], size, bg_hex, initial)
+        def make_mono():
+            return render_app_badge_bg(size, max(3, round(size * 0.28)), chip_bg, bg_hex)
+        return self._cached_photo(key, make_mono), initial, chip_fg
+
+    def _paint_status_indicator(self, canvas, size, dot_color, active_app, active_icon, bg_hex, draw_app=True):
+        canvas.delete("all")
+        if draw_app and active_app:
+            result = self._make_current_app_icon(size, active_app, active_icon, bg_hex)
+            if isinstance(result, tuple):
+                bg_photo, initial, fg = result
+                canvas.create_image(size / 2, size / 2, image=bg_photo)
+                canvas.create_text(size / 2, size / 2, text=initial, fill=fg, font=self._fonts["badge_sm"])
+            else:
+                canvas.create_image(size / 2, size / 2, image=result)
+            return
+        dot_sz = max(6, min(size, self._px(8)))
+        key = ("status_dot", self._palette["name"], dot_sz, dot_color, bg_hex)
+        dot_photo = self._cached_photo(
+            key, lambda: render_vector_icon(dot_sz, "dot", dot_color, bg_hex=bg_hex)
+        )
+        canvas.create_image(size / 2, size / 2, image=dot_photo)
+
+    def _paint_hero(self, data, sub_label, dot_color, active_app, active_icon, paused):
         p = self._palette
         c = self._hero_canvas
         c.delete("all")
-        hero_key = ("hero_card", p["name"], self._hero_w, self._hero_h, self._hero_radius, self._hero_mascot_zone, paused)
+        hero_key = ("hero_card", p["name"], self._hero_w, self._hero_h, self._hero_radius, paused)
         bg_photo = self._cached_photo(
             hero_key,
-            lambda: render_hero_card(self._hero_w, self._hero_h, self._hero_radius, p, self._hero_mascot_zone, paused=paused)
+            lambda: render_hero_card(self._hero_w, self._hero_h, self._hero_radius, p, paused=paused),
         )
         c.create_image(0, 0, image=bg_photo, anchor="nw")
 
-        x = self._hero_pad_x
-        y = self._hero_pad_y
-        # Small monitor icon + "Screen time" label
-        ic_sz = max(12, self._px(14))
-        ic_key = ("hero_mon", p["name"], ic_sz, paused)
-        ic_photo = self._cached_photo(
-            ic_key,
-            lambda: render_vector_icon(ic_sz, "monitor", p["hero_ink"], stroke_scale=1.15)
-        )
-        lbl_font = self._fonts["hero_label"]
-        lbl_h = lbl_font.metrics("linespace")
-        c.create_image(x + ic_sz / 2, y + lbl_h / 2, image=ic_photo)
-        lbl_txt = _fit_text("Screen time", lbl_font, self._hero_text_w - ic_sz - self._px(6))
-        c.create_text(x + ic_sz + self._px(6), y + lbl_h / 2, text=lbl_txt,
-                      fill=p["hero_ink"], font=lbl_font, anchor="w")
+        ws = self._wheel_size
+        ring_cx = self._hero_pad_x + ws / 2
+        ring_cy = self._hero_h / 2
+        hero_fill = p["hero_paused_stops"][1] if paused else p["hero_stops"][1]
+        hero_track = _mix(p["hero_muted"], hero_fill, 0.24)
+        self._paint_wheel(c, data, ws, ring_cx, ring_cy, thickness=max(4, round(ws * 0.125)), track_override=hero_track)
 
-        # Large screen-time total with smaller units (vertically balanced inside hero card)
-        sub_font = self._fonts["hero_sub"]
+        tx = self._hero_pad_x + ws + self._px(12)
+        sub_font = self._fonts["compact_sub"]
         sub_h = sub_font.metrics("linespace")
-        num_y = y + lbl_h + self._px(12)
-        num_h = self._draw_mixed_duration(
-            c, x, num_y, float(data.get("total", 0)),
-            p["hero_ink"], self._hero_text_w, self._px(38)
+        num_px = self._px(26)
+        num_font_probe = tkfont.Font(root=self._root, family=self._display_family, size=-num_px, weight="bold")
+        num_h = num_font_probe.metrics("linespace")
+        block_h = num_h + self._px(1) + sub_h
+        top_y = (self._hero_h - block_h) / 2
+
+        self._draw_mixed_duration(
+            c, tx, top_y, float(data.get("total", 0)),
+            p["hero_ink"], self._hero_text_w, num_px, anchor="nw",
         )
 
-        # Current active application or tracking status
-        sub_y = min(self._hero_h - self._hero_pad_y - sub_h, num_y + num_h + self._px(2))
-        sub_txt = _fit_text(hero_sub, sub_font, self._hero_text_w)
-        c.create_text(x, sub_y + sub_h / 2, text=sub_txt,
-                      fill=p["hero_muted"], font=sub_font, anchor="w")
+        # App icon or status dot + truncated label under the total
+        sub_y = top_y + num_h + self._px(1) + sub_h / 2
+        ic_sz = self._px(13)
+        if active_app:
+            result = self._make_current_app_icon(ic_sz, active_app, active_icon, hero_fill)
+            if isinstance(result, tuple):
+                bg_p, initial, fg = result
+                c.create_image(tx + ic_sz / 2, sub_y, image=bg_p)
+                c.create_text(tx + ic_sz / 2, sub_y, text=initial, fill=fg, font=self._fonts["badge_sm"])
+            else:
+                c.create_image(tx + ic_sz / 2, sub_y, image=result)
+            label_x = tx + ic_sz + self._px(5)
+            label_max = self._hero_text_w - ic_sz - self._px(5)
+        else:
+            dot_sz = self._px(7)
+            dot_photo = self._cached_photo(
+                ("hero_dot", p["name"], dot_sz, dot_color, hero_fill),
+                lambda: render_vector_icon(dot_sz, "dot", dot_color, bg_hex=hero_fill),
+            )
+            c.create_image(tx + dot_sz / 2, sub_y, image=dot_photo)
+            label_x = tx + dot_sz + self._px(5)
+            label_max = self._hero_text_w - dot_sz - self._px(5)
 
-    def _paint_count_chip(self, count):
-        p = self._palette
-        c = self._count_chip
-        text = str(count)
-        font = self._fonts["count"]
-        tw = font.measure(text)
-        cw = max(self._px(20), tw + self._px(10))
-        ch = max(self._px(17), font.metrics("linespace") + self._px(3))
-        c.configure(width=cw, height=ch)
-        key = ("count_chip", p["name"], cw, ch)
-        bg_photo = self._cached_photo(
-            key, lambda: render_pill_button(cw, ch, ch * 0.48, p["bg"], p["soft"])
-        )
-        c.delete("all")
-        c.create_image(cw / 2, ch / 2, image=bg_photo)
-        c.create_text(cw / 2, ch / 2, text=text, fill=p["muted"], font=font)
+        sub_txt = _fit_text(sub_label, sub_font, label_max)
+        c.create_text(label_x, sub_y, text=sub_txt, fill=p["hero_muted"], font=sub_font, anchor="w")
 
     def _paint(self, data, force=False):
         expected = _resolve_palette(self.cfg.get("widget_theme", "system"))
-        if expected is not self._palette:
+        if expected["name"] != self._palette["name"]:
             self._build_ui()
             self._place_window()
             self._apply_win32_chrome()
             force = True
 
         p = self._palette
-        compact = bool(self.cfg.get("widget_compact", False))
+        layout = self._layout()
         total = float(data.get("total", 0))
         apps = list(data.get("apps") or [])
         paused = bool(data.get("paused"))
-        dot_color, pill_text, hero_sub = self._status_info(data)
+        self._is_paused_state = paused
+        dot_color, pill_text, sub_label, active_app, active_icon = self._status_info(data)
 
-        # Skip expensive redraws when visible state has not changed.
-        top_sig = tuple((str(a.get("name", "")), int(round(a.get("seconds", 0) / 5)), a.get("icon")) for a in apps[:3])
-        paint_key = (p["name"], compact, fmt_duration(total), pill_text, hero_sub, paused, len(apps), top_sig)
+        top_sig = tuple((str(a.get("name", "")), int(round(a.get("seconds", 0) / 5)), a.get("icon")) for a in apps[:6])
+        paint_key = (p["name"], layout, fmt_duration(total), pill_text, sub_label, active_app,
+                     bool(active_icon), paused, len(apps), top_sig)
         if not force and paint_key == self._paint_key:
             return
         self._paint_key = paint_key
 
-        if compact:
-            # Miniature cloud mascot badge
-            msz = self._compact_mascot_sz
-            m_key = ("compact_mascot", p["name"], msz, paused)
-            m_photo = self._cached_photo(m_key, lambda: render_compact_mascot(msz, p, paused=paused))
-            self._compact_mascot.delete("all")
-            self._compact_mascot.create_image(msz / 2, msz / 2, image=m_photo)
+        if layout in ("minimal", "compact"):
+            rs = self._ring_size
+            self._small_ring.delete("all")
+            self._paint_wheel(self._small_ring, data, rs, rs / 2, rs / 2,
+                              thickness=max(3, round(rs * (0.14 if layout == "minimal" else 0.125))))
 
-            # Readout with smaller unit letters
             rc = self._compact_readout
             rc.delete("all")
             rh = int(rc["height"])
-            self._draw_mixed_duration(rc, 0, rh / 2, total, p["ink"], self._compact_text_w, self._px(22), anchor="w")
+            self._draw_mixed_duration(rc, 0, rh / 2, total, p["ink"],
+                                      self._compact_text_w, self._compact_base_px, anchor="w")
 
-            # Live status dot + fitted status label
-            dsz = self._compact_dot_sz
-            d_key = ("dot", p["name"], dsz, dot_color)
-            d_photo = self._cached_photo(d_key, lambda: render_vector_icon(dsz, "dot", dot_color, bg_hex=p["bg"]))
-            self._status_dot.delete("all")
-            self._status_dot.create_image(dsz / 2, dsz / 2, image=d_photo)
-            _fit_label(self._status_text, hero_sub, self._status_width)
-
-            if self._pause_btn_canvas is not None:
-                self._pause_btn_canvas._icon_kind = "play" if paused else "pause"
-                self._pause_btn_canvas._draw_state(self._pause_btn_canvas._icon_state)
+            if layout == "minimal":
+                self._paint_status_indicator(self._status_icon, self._status_icon_sz,
+                                             dot_color, "", None, p["bg"], draw_app=False)
+                _fit_label(self._status_text, pill_text, self._status_width)
+            else:
+                self._paint_status_indicator(self._status_icon, self._status_icon_sz,
+                                             dot_color, active_app, active_icon, p["bg"], draw_app=True)
+                _fit_label(self._status_text, sub_label, self._status_width)
+                if self._pause_btn_canvas is not None:
+                    self._pause_btn_canvas._icon_kind = "play" if paused else "pause"
+                self._sync_contextual_controls()
             return
 
-        # ── Detailed mode ──
-        # Header logo muted slightly when paused
-        lsz = self._header_logo_sz
-        l_photo = self._cached_photo(("logo", lsz, paused), lambda: render_brand_logo(lsz, muted=paused))
-        self._logo_canvas.delete("all")
-        self._logo_canvas.create_image(lsz / 2, lsz / 2, image=l_photo)
-
-        # Header live status halo dot + short status text
-        dsz = self._header_dot_sz
-        hd_key = ("halo_dot", p["name"], dsz, dot_color)
-        hd_photo = self._cached_photo(hd_key, lambda: render_vector_icon(dsz, "halo_dot", dot_color, bg_hex=p["bg"]))
-        self._status_dot.delete("all")
-        self._status_dot.create_image(dsz / 2, dsz / 2, image=hd_photo)
-        self._header_status_lbl.configure(fg=dot_color)
+        # ── Detailed layout ──
+        self._header_dot.delete("all")
+        hd_sz = self._px(7)
+        hd_photo = self._cached_photo(
+            ("hdr_dot", p["name"], hd_sz, dot_color, p["bg"]),
+            lambda: render_vector_icon(hd_sz, "dot", dot_color, bg_hex=p["bg"]),
+        )
+        self._header_dot.create_image(self._px(4), self._px(4), image=hd_photo)
+        self._header_status_lbl.configure(fg=p["muted"])
         _fit_label(self._header_status_lbl, pill_text, self._header_status_w)
 
-        # Lavender hero card
-        self._paint_hero(data, hero_sub, paused)
+        self._paint_hero(data, sub_label, dot_color, active_app, active_icon, paused)
+        self._count_lbl.configure(text=str(len(apps)) if apps else "")
 
-        # Count chip
-        self._paint_count_chip(len(apps))
-
-        # Top 3 app rows
         self._dynamic_photos.clear()
         if not apps:
             for rf, *_ in self._app_rows:
@@ -1488,7 +1635,7 @@ class DesktopWidget:
             self._empty_box.place(relx=0.5, rely=0.5, anchor="center")
         else:
             self._empty_box.place_forget()
-            max_sec = max(1.0, max(float(a.get("seconds", 0)) for a in apps[:3]))
+            max_sec = max(1.0, total)
             bsz = self._badge_sz
             br = self._badge_radius
             for idx, (rf, swatch, name_lbl, time_lbl) in enumerate(self._app_rows):
@@ -1499,31 +1646,26 @@ class DesktopWidget:
                     sec = float(app.get("seconds", 0))
                     color = p["other"] if paused else p["series"][idx % len(p["series"])]
 
-                    # Pastel rounded-square icon badge matching .badge in app.css
-                    badge_bg = _mix(color, p["bg"], 0.16)
+                    badge_bg = _mix(color, p["bg"], 0.14)
                     badge_fg = _mix(color, p["ink"], 0.68)
-                    b_key = ("app_badge", p["name"], bsz, br, badge_bg)
                     b_photo = self._cached_photo(
-                        b_key, lambda bbg=badge_bg: render_app_badge_bg(bsz, br, bbg, p["bg"])
+                        ("app_badge", p["name"], bsz, br, badge_bg),
+                        lambda bbg=badge_bg: render_app_badge_bg(bsz, br, bbg, p["bg"]),
                     )
-                    initial = (raw_name[:1].upper() if raw_name else "?")
+                    initial = raw_name[:1].upper() if raw_name else "?"
                     swatch.delete("all")
                     swatch.create_image(bsz / 2, bsz / 2, image=b_photo)
-                    logo = app.get("icon", "")
+                    logo_uri = app.get("icon", "")
                     photo = None
-                    if isinstance(logo, str) and logo.startswith("data:image/png;base64,") and len(logo) < 24000:
-                        def make_logo():
-                            raw = base64.b64decode(logo.split(",", 1)[1], validate=True)
-                            with Image.open(BytesIO(raw), formats=["PNG"]) as image:
-                                if max(image.size) > 64:
-                                    raise ValueError("Invalid icon dimensions")
-                                size = self._px(20)
-                                ratio = size / max(image.size)
-                                dims = tuple(max(1, round(x * ratio)) for x in image.size)
-                                return image.convert("RGBA").resize(dims, Image.Resampling.LANCZOS)
+                    if isinstance(logo_uri, str) and logo_uri.startswith("data:image/png;base64,"):
+                        def make_logo(uri=logo_uri):
+                            decoded = _decode_logo(uri, self._px(16))
+                            if decoded is None:
+                                raise ValueError("Invalid icon")
+                            return decoded
                         try:
-                            photo = self._cached_photo(("logo", bsz, logo), make_logo)
-                        except (ValueError, OSError, Image.DecompressionBombError):
+                            photo = self._cached_photo(("logo", bsz, logo_uri), make_logo)
+                        except (ValueError, OSError):
                             pass
                     swatch.logo = photo
                     if photo:
@@ -1531,12 +1673,10 @@ class DesktopWidget:
                     else:
                         swatch.create_text(bsz / 2, bsz / 2, text=initial, fill=badge_fg, font=self._fonts["badge"])
 
-                    # Duration first (reserves exact width before truncating app name)
                     time_lbl.configure(text=fmt_duration(sec))
                     time_w = time_lbl.winfo_reqwidth()
-                    _fit_label(name_lbl, raw_name, self._row_text_w - time_w - self._px(8))
+                    _fit_label(name_lbl, raw_name, self._row_text_w - time_w - self._px(6))
 
-                    # Rounded progress bar matching .track / .fill in app.css
                     ratio = max(0.0, min(1.0, sec / max_sec))
                     bar_img = render_progress_bar(self._row_text_w, self._bar_h, ratio, p["track"], color, p["bg"])
                     bar_photo = ImageTk.PhotoImage(bar_img, master=self._root)
@@ -1547,7 +1687,6 @@ class DesktopWidget:
                 else:
                     rf.pack_forget()
 
-        # Pause / Resume secondary pill button
         if self._pause_btn_label is not None:
             self._pause_btn_label._btn_text = "Resume" if paused else "Pause"
             self._pause_btn_label._btn_kind = "play" if paused else "pause"
@@ -1589,6 +1728,8 @@ class DesktopWidget:
                             self._paint(self._last_data)
                         except Exception:
                             pass
+                elif cmd == "theme":
+                    self._refresh_theme()
                 elif cmd == "stop":
                     if self._refresh_timer is not None:
                         self._root.after_cancel(self._refresh_timer)

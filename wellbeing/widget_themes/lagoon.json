@@ -1,0 +1,20 @@
+{
+  "type": "wellbeing-widget-theme",
+  "version": 1,
+  "id": "lagoon",
+  "name": "Lagoon",
+  "description": "Clear sky blue with cool ocean accents.",
+  "surface": "#fafdff",
+  "ink": "#152d47",
+  "muted": "#395776",
+  "accent": "#11609d",
+  "border": "#c6dfee",
+  "hover": "#e3f2ff",
+  "hero": [
+    "#eaf7ff",
+    "#dcf1ff",
+    "#cde9ff"
+  ],
+  "opacity": 1.0,
+  "glass": false
+}
