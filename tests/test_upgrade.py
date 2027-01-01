@@ -53,3 +53,13 @@ class UpgradeTests(Base):
             self.assertEqual(data_directory({"LOCALAPPDATA": tmp}), new)
             self.assertEqual(data_directory({"WELLBEING_DATA": str(old)}), old)
             self.assertEqual(data_directory({"DAYBLOOM_DATA": tmp}), root)
+
+    def test_widget_focus_never_waits_on_ui_thread(self):
+        import os
+        from daybloom import winapi
+        with patch.object(winapi, "_pid", return_value=os.getpid()), patch.object(winapi, "user32") as api:
+            api.GetForegroundWindow.return_value = 1
+            api.GetWindowTextLengthW.side_effect = AssertionError("synchronous window message")
+            api.GetWindowTextW.side_effect = AssertionError("synchronous window message")
+            window = winapi.foreground()
+            self.assertEqual(window[:3], ("Daybloom.exe", "", "Daybloom"))

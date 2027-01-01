@@ -1,5 +1,6 @@
 """The few Windows calls the tracker needs, through ctypes (no pywin32)."""
 import ctypes
+import os
 import sys
 import winreg
 from ctypes import wintypes as w
@@ -81,10 +82,14 @@ def foreground():
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
         return None
+    pid = _pid(hwnd)
+    # Both title calls send synchronous messages to windows in our process.
+    # Tk may already be waiting for the tracking lock held by this caller.
+    if pid == os.getpid():
+        return "Daybloom.exe", "", "Daybloom", getattr(sys, "daybloom_exe", sys.executable)
     length = user32.GetWindowTextLengthW(hwnd)
     buf = ctypes.create_unicode_buffer(length + 1)
     user32.GetWindowTextW(hwnd, buf, length + 1)
-    pid = _pid(hwnd)
     path = _path(pid)
     if path.lower().endswith("applicationframehost.exe"):  # Store apps hide behind this
         children = []
