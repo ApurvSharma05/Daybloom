@@ -54,8 +54,8 @@ Everything runs locally on `127.0.0.1:8765`. No telemetry, no external analytics
 Install **Python 3.10+** (with the Python launcher `py`) on Windows 10 or 11.
 
 ```powershell
-git clone https://github.com/ApurvSharma05/wellbeing-tracker.git
-cd wellbeing-tracker
+git clone https://github.com/ApurvSharma05/Daybloom.git
+cd Daybloom
 .\install.bat
 ```
 
