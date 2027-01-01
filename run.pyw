@@ -1,3 +1,3 @@
-from wellbeing.__main__ import main
+from daybloom.__main__ import main
 
 main()

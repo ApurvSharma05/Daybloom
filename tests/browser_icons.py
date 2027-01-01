@@ -11,11 +11,11 @@ import time
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from wellbeing import config
-from wellbeing.server import make_server
-from wellbeing.storage import Store
-from wellbeing.tracker import Tracker
-from wellbeing.classify import TabReports
+from daybloom import config
+from daybloom.server import make_server
+from daybloom.storage import Store
+from daybloom.tracker import Tracker
+from daybloom.classify import TabReports
 from tests.test_app import FakeSystem
 
 
@@ -67,7 +67,7 @@ def exercise(browser, tracker, site, origin, executable):
 
 
 def main():
-    exe = Path(os.environ["WELLBEING_TEST_BROWSER"]).resolve(strict=True)
+    exe = Path(os.environ["DAYBLOOM_TEST_BROWSER"]).resolve(strict=True)
     with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         root = Path(td)
         db = Store(root / "sample.db")

@@ -3,7 +3,7 @@ from datetime import datetime
 from unittest.mock import patch
 
 from tests.test_app import Base
-from wellbeing.storage import summary
+from daybloom.storage import summary
 
 
 class HistoryTests(Base):
@@ -49,7 +49,7 @@ class HistoryTests(Base):
 
     def test_missing_app_icon_is_retried_after_five_minutes(self):
         self.sys.window = ("excel.exe", "Spreadsheet", "", r"C:\test\excel.exe")
-        with patch("wellbeing.icons.app_icon", side_effect=[None, b"icon"]) as icon:
+        with patch("daybloom.icons.app_icon", side_effect=[None, b"icon"]) as icon:
             self.tracker.tick()
             self.run_for(3)
             self.assertEqual(icon.call_count, 1)

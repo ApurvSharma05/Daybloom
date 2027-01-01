@@ -19,7 +19,7 @@
 </p>
 
 <p>
-  <img alt="Version 1.9.0" src="https://img.shields.io/badge/version-1.9.0-066957?style=flat-square">
+  <img alt="Version 1.9.1" src="https://img.shields.io/badge/version-1.9.1-066957?style=flat-square">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-182b2a?style=flat-square">
   <img alt="Python 3.14" src="https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square">
   <img alt="Local only" src="https://img.shields.io/badge/storage-local%20SQLite-087a62?style=flat-square">
@@ -49,7 +49,7 @@ Everything runs locally on `127.0.0.1:8765`. No telemetry, no external analytics
 
 ## Get started
 
-### Run from source (recommended for `1.9.0`)
+### Run from source (recommended for `1.9.1`)
 
 Install **Python 3.10+** (with the Python launcher `py`) on Windows 10 or 11.
 
@@ -86,7 +86,7 @@ The overview fits a standard laptop viewport (down to `1366 × 648` with browser
 - **Screen-time wheel**: Proportional split across top apps with local logos and crisp click-through to details.
 - **Most used**: Switch between **Apps** and **Websites**, or open **View all** to search the full ranked list. Going **Back** keeps your search query.
 - **Activity chart**: Click any hour bar to see which apps filled it. Switch to **Last 7 days** or **This month** for daily totals, daily averages, and **matched-period comparisons** through the same local clock time.
-- **42 bundled offline logos**: Common apps and sites (`VS Code`, `Figma`, `Brave`, `Spotify`, `Discord`, `Notion`, `WhatsApp` / `WhatsApp.Root`, `chess.com`, and more) plus Windows executable/shortcut icon discovery and monogram fallbacks. [Logo credits](wellbeing/web/brands/NOTICE.txt) · [License](wellbeing/web/brands/LICENSE.txt)
+- **42 bundled offline logos**: Common apps and sites (`VS Code`, `Figma`, `Brave`, `Spotify`, `Discord`, `Notion`, `WhatsApp` / `WhatsApp.Root`, `chess.com`, and more) plus Windows executable/shortcut icon discovery and monogram fallbacks. [Logo credits](daybloom/web/brands/NOTICE.txt) · [License](daybloom/web/brands/LICENSE.txt)
 
 ---
 
@@ -201,7 +201,7 @@ Daybloom works on its own without an extension. Install the optional extension t
 - The extension sends only the ordinary active tab's title, hostname, and audio state over `http://127.0.0.1:8765` (valid for up to 75 seconds). No tab history is persisted in extension storage.
 - Chromium's private `_favicon` cache is queried **only locally** after the tracker approves the matched domain — remote favicon URLs are never fetched. Firefox has no `_favicon` API, so Firefox relies on bundled logos or monograms.
 - Excluded domains and private tabs never save or request icons.
-- After updating Daybloom, click **Reload** on your browser's extensions page so both run `1.9.0`.
+- After updating Daybloom, click **Reload** on your browser's extensions page so both run `1.9.1`.
 
 </details>
 
@@ -222,8 +222,9 @@ Daybloom works on its own without an extension. Install the optional extension t
 
 ## Privacy & data
 
-- **100% local**: Data lives in `%LOCALAPPDATA%\Wellbeing\activity.db` (SQLite, **WAL mode**) and preferences in `config.json`.
-- **No external runtime requests**: Loopback binding (`127.0.0.1:8765`), `Host` validation, strict `Content-Security-Policy`, `Origin` + `X-Wellbeing` POST checks, `no-store`, and `nosniff`.
+- **Upgrading** — Daybloom reuses an existing profile in its original location. Older backups and theme packs remain readable.
+- **100% local**: Data lives in `%LOCALAPPDATA%\Daybloom\activity.db` (SQLite, **WAL mode**) and preferences in `config.json`.
+- **No external runtime requests**: Loopback binding (`127.0.0.1:8765`), `Host` validation, strict `Content-Security-Policy`, `Origin` + `X-Daybloom` POST checks, `no-store`, and `nosniff`.
 - **Titles off by default**: New installs leave window title saving disabled. Turning off **Save website domains** also suppresses browser titles.
 - **Full data ownership**: Export **CSV** or **JSON**, create and restore validated **backups**, delete individual sessions from the timeline, delete date ranges, or wipe all history from **Settings → Manage my data**.
 - **Developer mode**: Idle/passive thresholds, app/domain exclusions, retention days, and diagnostics stay tucked behind **Settings → Developer mode**. Common settings, privacy, startup, pause, and quit stay right up front.
@@ -251,12 +252,12 @@ Measured with `tests.load_smoke` on **Windows 11 (`10.0.26300`) · Python 3.14.5
 
 ### Architecture
 
-- `wellbeing/tracker.py` & `classify.py` — foreground polling, idle/passive detection, browser tab matching, app normalization
-- `wellbeing/storage.py` — SQLite WAL store, shared civil-day bucketing, bounded calendar totals, backup/restore, export
-- `wellbeing/server.py` — loopback HTTP server with CSP, Host, Origin, and `X-Wellbeing` protections
-- `wellbeing/web/` — vanilla HTML, CSS, and JavaScript dashboard (zero build step, zero frameworks)
-- `wellbeing/widget.py` & `widget_themes/` — Tkinter floating desktop widget with Minimal, Compact, and Detailed layouts
-- `wellbeing/icons.py` & `logos.py` — Windows icon/shortcut extraction and 42 offline brand logos
+- `daybloom/tracker.py` & `classify.py` — foreground polling, idle/passive detection, browser tab matching, app normalization
+- `daybloom/storage.py` — SQLite WAL store, shared civil-day bucketing, bounded calendar totals, backup/restore, export
+- `daybloom/server.py` — loopback HTTP server with CSP, Host, Origin, and `X-Daybloom` protections
+- `daybloom/web/` — vanilla HTML, CSS, and JavaScript dashboard (zero build step, zero frameworks)
+- `daybloom/widget.py` & `widget_themes/` — Tkinter floating desktop widget with Minimal, Compact, and Detailed layouts
+- `daybloom/icons.py` & `logos.py` — Windows icon/shortcut extraction and 42 offline brand logos
 - `extension/` — Chromium Manifest V3 extension (plus Firefox development ZIP generator in `packaging/firefox_extension.py`)
 
 ### Running tests
@@ -267,7 +268,7 @@ Measured with `tests.load_smoke` on **Windows 11 (`10.0.26300`) · Python 3.14.5
 .\.venv\Scripts\python.exe -m tests.windows_smoke
 
 # JavaScript & extension checks (requires Node.js)
-node --check wellbeing/web/app.js
+node --check daybloom/web/app.js
 node --check extension/background.js
 node --check extension/popup.js
 node tests/extension_test.js

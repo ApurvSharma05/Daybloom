@@ -1,4 +1,4 @@
-"""Tray application entry point: python -m wellbeing"""
+"""Tray application entry point: python -m daybloom"""
 import logging
 import os
 import sys
@@ -30,7 +30,7 @@ def icon_image(paused, seconds=0):
 
 
 def autostart_command():
-    launcher_exe = getattr(sys, "wellbeing_exe", None)
+    launcher_exe = getattr(sys, "daybloom_exe", None)
     if launcher_exe:
         return f'"{launcher_exe}" --silent'
     pythonw = Path(sys.executable).with_name("pythonw.exe")
@@ -54,7 +54,7 @@ def existing_tracker(port):
         if res.status != 200:
             return False
         data = json.loads(res.read(1024))
-        return isinstance(data, dict) and data.get("app") == "wellbeing"
+        return isinstance(data, dict) and data.get("app") in ("daybloom", "wellbeing")
     except (OSError, ValueError, http.client.HTTPException):
         return False
     finally:
@@ -127,7 +127,7 @@ def main():
             webbrowser.open(url)
         return
 
-    migrate = (getattr(sys, "wellbeing_exe", None) and winapi.autostart_enabled()
+    migrate = (getattr(sys, "daybloom_exe", None) and winapi.autostart_enabled()
                and winapi.autostart_command_value() != autostart_command())
     if migrate and "--silent" not in sys.argv:
         try:
@@ -184,7 +184,7 @@ def main():
         pystray.MenuItem("Open data folder", lambda: os.startfile(config.DATA_DIR)),
         pystray.MenuItem("Quit", quit_app),
     )
-    icon = pystray.Icon("wellbeing", icon_image(False), PRODUCT_NAME, menu)
+    icon = pystray.Icon("daybloom", icon_image(False), PRODUCT_NAME, menu)
 
     def watch(icon):
         # Keeps the tray icon & checkmarks in sync with dashboard and widget actions.

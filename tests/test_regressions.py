@@ -4,10 +4,10 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from .test_app import Base, T0
-from wellbeing import config
-from wellbeing.__main__ import register_startup, autostart_command
-from wellbeing.classify import TabReports
-from wellbeing.widget import DesktopWidget
+from daybloom import config
+from daybloom.__main__ import register_startup, autostart_command
+from daybloom.classify import TabReports
+from daybloom.widget import DesktopWidget
 
 
 class PrivacyTests(Base):
@@ -89,7 +89,7 @@ class StateTests(unittest.TestCase):
 
     def test_expiry(self):
         reports = TabReports()
-        with patch("wellbeing.classify.time.monotonic", side_effect=[0, 75]):
+        with patch("daybloom.classify.time.monotonic", side_effect=[0, 75]):
             reports.put("Home", "example.org", True, False)
             self.assertIsNone(reports.match("Home"))
 

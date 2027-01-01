@@ -1,18 +1,18 @@
-Daybloom 1.9.0   |   Windows x64
+Daybloom 1.9.1   |   Windows x64
 
 1. Extract this entire folder somewhere permanent, for example under your own
    Documents folder. The EXE includes its own Python 3.14 runtime.
 2. If another copy is running, choose Quit on its tray icon first. For a backup,
-   copy %LOCALAPPDATA%\Wellbeing\activity.db and config.json after quitting.
+   copy %LOCALAPPDATA%\Daybloom\activity.db and config.json after quitting.
    Keep any activity.db-wal and activity.db-shm files with the database.
-3. Run Daybloom-1.9.0.exe normally. The dashboard opens at http://127.0.0.1:8765.
+3. Run Daybloom-1.9.1.exe normally. The dashboard opens at http://127.0.0.1:8765.
    This build is unsigned. If Windows blocks it, keep security controls enabled.
 4. To launch Daybloom at sign-in, enable Start with Windows in Settings or
    the tray menu. Check the tray after your next sign-in. To use Ctrl+Alt+W
    to show or hide the widget, enable Widget keyboard shortcut in Settings.
 5. Optional website tracking: use the browser's extensions page to reload the
    original updated extension folder or load this unpacked extension folder.
-   Keep just one copy enabled. Use version 1.9.0 for both components.
+   Keep just one copy enabled. Use version 1.9.1 for both components.
    The extension reads cached favicons for matched websites. Reload the
    extension and make sure it is enabled after updating. Tab reports and
    icons are sent to the desktop app via localhost only.
@@ -20,11 +20,12 @@ Daybloom 1.9.0   |   Windows x64
    and select Quit Daybloom to stop tracking.
    A second launch opens the existing dashboard if this version is running.
 
-Data stays in %LOCALAPPDATA%\Wellbeing. The database and exports are plaintext.
+Existing installations continue using their original data folder.
+New installations store data in %LOCALAPPDATA%\Daybloom. The database and exports are plaintext.
 Existing privacy and retention settings carry over. Review them before use.
 Back up your data before changing retention or deleting history.
 For rollback, quit and open your previous EXE. If necessary, switch Start with
 Windows off and on from that copy. Keep your data folder in place.
 
-Troubleshooting: check wellbeing.log, startup.log or launcher.log in the data
+Troubleshooting: check daybloom.log, startup.log or launcher.log in the data
 folder. If config.json is invalid, restore a verified copy before restarting.

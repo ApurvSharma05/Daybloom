@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from PIL import Image
 from firefox_extension import write_firefox_zip
 
-metadata = runpy.run_path("wellbeing/__init__.py")
+metadata = runpy.run_path("daybloom/__init__.py")
 version = metadata["__version__"]
 product = metadata["PRODUCT_NAME"]
 if sys.version_info[:2] != (3, 14) or platform.machine().lower() not in ("amd64", "x86_64"):
@@ -86,10 +86,10 @@ with ZipFile(payload, "w", ZIP_DEFLATED, compresslevel=6) as z:
     for prefix in ("six", "pystray", "pillow", "cryptography", "cffi", "pycparser"):
         for folder in site.glob(prefix+"-*.dist-info"):
             tree(folder, "Lib/site-packages/"+folder.name)
-    for f in Path("wellbeing").glob("*.py"):
+    for f in Path("daybloom").glob("*.py"):
         z.write(f)
-    tree(Path("wellbeing/web"), "wellbeing/web")
-    tree(Path("wellbeing/widget_themes"), "wellbeing/widget_themes")
+    tree(Path("daybloom/web"), "daybloom/web")
+    tree(Path("daybloom/widget_themes"), "daybloom/widget_themes")
     z.write("packaging/bootstrap.py", "bootstrap.py")
     z.write("tests/__init__.py")
     z.write("tests/windows_smoke.py")
@@ -112,7 +112,7 @@ with ZipFile(bundle, "w", ZIP_DEFLATED) as z:
     tree(Path("docs/images"), "docs/images")
     z.write("PRIVACY.md")
     for filename in ("LICENSE.txt", "NOTICE.txt"):
-        z.write(Path("wellbeing/web/brands") / filename, "logo-credits/" + filename)
+        z.write(Path("daybloom/web/brands") / filename, "logo-credits/" + filename)
     for item in ext_files:
         z.write(item, item)
 with ZipFile(bundle) as archive:

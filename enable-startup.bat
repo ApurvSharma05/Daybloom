@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-".venv\Scripts\python.exe" -m wellbeing --enable-startup
+".venv\Scripts\python.exe" -m daybloom --enable-startup
 if errorlevel 1 goto failed
 start "" ".venv\Scripts\pythonw.exe" run.pyw --silent
 exit /b 0

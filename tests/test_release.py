@@ -2,8 +2,8 @@ from datetime import datetime
 from unittest.mock import patch
 
 from .test_app import Base, T0
-from wellbeing import config
-from wellbeing.storage import summary
+from daybloom import config
+from daybloom.storage import summary
 
 
 class ContinuityTests(Base):
@@ -84,13 +84,13 @@ class ContinuityTests(Base):
             self.assertEqual(saved["widget_x"], 45)
 
     def test_wrong_service_on_loopback(self):
-        from wellbeing.__main__ import existing_tracker
+        from daybloom.__main__ import existing_tracker
         with patch("http.client.HTTPConnection") as connect:
             response = connect.return_value.getresponse.return_value
             response.status = 200
             response.read.return_value = b'{"app":"something else"}'
             self.assertFalse(existing_tracker(8765))
-            response.read.return_value = b'{"app":"wellbeing"}'
+            response.read.return_value = b'{"app":"daybloom"}'
             self.assertTrue(existing_tracker(8765))
 
     def test_export_snapshot_across_chunks(self):

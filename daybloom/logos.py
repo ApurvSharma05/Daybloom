@@ -14,7 +14,7 @@ MAX_UPLOAD = 16384
 # Only these constant filenames can be resolved. Never turn a report into a path.
 APP = {
     "whatsapp.root": "whatsapp", "whatsapp desktop": "whatsapp",
-    "daybloom": "wellbeing", "digital wellbeing": "wellbeing", "wellbeing": "wellbeing",
+    "daybloom": "daybloom", "digital wellbeing": "daybloom", "wellbeing": "daybloom",
     "claude": "claude-ai", "vs code": "visual-studio-code", "visual studio code": "visual-studio-code",
     "google chrome": "google-chrome", "chrome": "google-chrome", "mozilla firefox": "firefox",
     "microsoft edge": "microsoft-edge", "microsoft teams": "microsoft-teams",

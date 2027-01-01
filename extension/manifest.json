@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Daybloom — local only",
   "short_name": "Daybloom",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Reports active tab metadata to your local Daybloom tracker on 127.0.0.1:8765. Nothing leaves your PC.",
   "permissions": ["tabs", "alarms", "storage", "favicon"],
   "host_permissions": ["http://127.0.0.1:8765/*"],

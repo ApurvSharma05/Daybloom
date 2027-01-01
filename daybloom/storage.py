@@ -211,10 +211,11 @@ class Store:
             db.execute("BEGIN")
             sessions = db.execute("SELECT start,end,app,title,site,estimated FROM sessions ORDER BY start,id").fetchall()
             categories = db.execute("SELECT kind,name,category FROM categories ORDER BY kind,name").fetchall()
-        return {"type": "wellbeing-history-backup", "version": 1, "sessions": sessions, "categories": categories}
+        return {"type": "daybloom-history-backup", "version": 1, "sessions": sessions, "categories": categories}
 
     def restore_backup(self, backup):
-        if not isinstance(backup, dict) or backup.get("type") != "wellbeing-history-backup" or backup.get("version") != 1:
+        if (not isinstance(backup, dict) or backup.get("version") != 1
+                or backup.get("type") not in ("daybloom-history-backup", "wellbeing-history-backup")):
             raise ValueError("Unrecognized backup")
         sessions, categories = backup["sessions"], backup["categories"]
         if not isinstance(sessions, list) or not isinstance(categories, list):

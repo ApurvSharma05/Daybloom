@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from wellbeing import config, logos, widget_themes
-from wellbeing.widget import (
+from daybloom import config, logos, widget_themes
+from daybloom.widget import (
     DARK,
     LIGHT,
     DesktopWidget,
@@ -23,7 +23,7 @@ from wellbeing.widget import (
 
 class WidgetLayout(unittest.TestCase):
     def test_acrylic_uses_the_window_region(self):
-        from wellbeing import winapi
+        from daybloom import winapi
 
         def check_policy(hwnd, pointer):
             data = pointer._obj
@@ -52,7 +52,7 @@ class WidgetLayout(unittest.TestCase):
                     config._check_local({**config.DEFAULTS, "widget_layout": "floating"})
 
     def test_glass_region_and_controls_after_expanding(self):
-        from wellbeing import winapi
+        from daybloom import winapi
         with tempfile.TemporaryDirectory() as temp, patch.object(config, "DATA_DIR", Path(temp)), \
                 patch.object(config, "update", side_effect=lambda cfg, **kw: cfg.update(kw)):
             widget_themes.install(config.DATA_DIR, widget_themes.read(widget_themes.CATALOG, "glass"))
@@ -78,7 +78,7 @@ class WidgetLayout(unittest.TestCase):
                     self.assertTrue(winapi.user32.GetWindowRgnBox(hwnd, ctypes.byref(box)))
                     self.assertEqual((box.right, box.bottom), (root.winfo_width(), root.winfo_height()))
             button = widget._dash_btn_label
-            with patch("wellbeing.widget.webbrowser.open") as opened:
+            with patch("daybloom.widget.webbrowser.open") as opened:
                 for x, y in [(-2, -2), (button.winfo_width() // 2, button.winfo_height() // 2)]:
                     button.event_generate("<ButtonPress-1>", x=x, y=y)
                     button.event_generate("<ButtonRelease-1>", x=x, y=y)
@@ -271,7 +271,7 @@ class WidgetLayout(unittest.TestCase):
                                apps=[dict(name="Brave", seconds=3600)], paused=False))
             root.update()
             dark_size = (root.winfo_width(), root.winfo_height())
-            with patch("wellbeing.config.update", side_effect=lambda c, **kw: c.update(kw)):
+            with patch("daybloom.config.update", side_effect=lambda c, **kw: c.update(kw)):
                 widget._set_theme("light")
             root.update()
             self.assertEqual(dark_size, (root.winfo_width(), root.winfo_height()))
@@ -291,6 +291,6 @@ class WidgetLayout(unittest.TestCase):
 
     def test_monitor_bounds(self):
         widget = DesktopWidget({}, None, None, "")
-        with patch("wellbeing.winapi.get_work_area", return_value=(-1920, 0, 0, 1040)):
+        with patch("daybloom.winapi.get_work_area", return_value=(-1920, 0, 0, 1040)):
             self.assertEqual(widget._clamp_position(-50, 980, 296, 405), (-296, 635))
             self.assertEqual(widget._clamp_position(-2000, -20, 296, 405), (-1920, 0))

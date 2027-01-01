@@ -1,13 +1,13 @@
 """Render real popup assets in Chrome across all UI states and capture screenshots."""
 import os
 from pathlib import Path
-from wellbeing.logos import fallback
+from daybloom.logos import fallback
 from playwright.sync_api import sync_playwright
 
-OUT = Path(os.environ.get("WELLBEING_POPUP_SHOTS", "")) if os.environ.get("WELLBEING_POPUP_SHOTS") else None
+OUT = Path(os.environ.get("DAYBLOOM_POPUP_SHOTS", "")) if os.environ.get("DAYBLOOM_POPUP_SHOTS") else None
 
 SAMPLE_SUMMARY = {
-    "version": "1.9.0",
+    "version": "1.9.1",
     "total": 26340,
     "status": "active",
     "paused": False,
@@ -69,13 +69,13 @@ def run_case(browser, name, theme, tab, summary, offline=False, malformed=False,
             create: () => {{}},
           }},
           runtime: {{
-            getManifest: () => ({{ version: "1.9.0" }}),
+            getManifest: () => ({{ version: "1.9.1" }}),
             sendMessage: async (msg) => {{
               if (msg?.type === "diagnostics") {{
                 return {{
                   connected: !offline,
                   paused: Boolean(state?.paused),
-                  serviceVersion: offline ? "" : "1.9.0",
+                  serviceVersion: offline ? "" : "1.9.1",
                   lastReportAt: Date.now() - 3000,
                   lastHeartbeatAt: Date.now() - 18000,
                   lastError: offline ? "Desktop tracker offline" : "",
@@ -93,7 +93,7 @@ def run_case(browser, name, theme, tab, summary, offline=False, malformed=False,
           if (offline) throw Error("offline");
           if (malformed) return {{ ok: true, status: 200, json: async () => ({{ broken: true }}) }};
           if (opts?.method === "POST") {{
-            if (opts.headers["X-Wellbeing"] !== "1") throw Error("Missing X-Wellbeing header");
+            if (opts.headers["X-Daybloom"] !== "1") throw Error("Missing X-Daybloom header");
             state = {{ ...state, paused: JSON.parse(opts.body).paused }};
             return {{ ok: true, status: 200, json: async () => ({{ paused: state.paused }}) }};
           }}

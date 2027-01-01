@@ -8,8 +8,8 @@ from datetime import date, datetime
 from unittest.mock import patch
 
 from tests.test_app import Base
-from wellbeing.server import make_server
-from wellbeing.storage import bucket_by_day, calendar_totals, summary
+from daybloom.server import make_server
+from daybloom.storage import bucket_by_day, calendar_totals, summary
 
 
 class CalendarStorageTests(Base):
@@ -141,7 +141,7 @@ class CalendarHttpTests(Base):
         ):
             self.assertEqual(self.get(bad)[0], 400, bad)
 
-        with patch("wellbeing.server.calendar_totals", wraps=lambda s, a, b: calendar_totals(s, a, b, now=now)):
+        with patch("daybloom.server.calendar_totals", wraps=lambda s, a, b: calendar_totals(s, a, b, now=now)):
             # 366-day leap year span is allowed
             code, body = self.get("/api/calendar?from=2028-01-01&to=2028-12-31")
             self.assertEqual(code, 200)

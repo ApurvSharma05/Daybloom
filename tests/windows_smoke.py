@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pystray
-from wellbeing import __main__ as app, config, winapi
+from daybloom import __main__ as app, config, winapi
 
 def main():
     class TestIcon:
@@ -43,7 +43,7 @@ def main():
             if len(checked) == 2:
                 origin = f"http://127.0.0.1:{port}"
                 request = urllib.request.Request(origin + "/api/quit", b'{"confirm":"QUIT"}',
-                    {"Origin": origin, "X-Wellbeing": "1", "Content-Type": "application/json"})
+                    {"Origin": origin, "X-Daybloom": "1", "Content-Type": "application/json"})
                 with opener.open(request, timeout=2) as res:
                     assert res.status == 200 and b"quitting" in res.read()
                 return

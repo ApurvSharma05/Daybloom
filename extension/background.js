@@ -1,7 +1,9 @@
 "use strict";
 
 const ENDPOINT = "http://127.0.0.1:8765";
-const HEARTBEAT_ALARM = "wellbeing-heartbeat";
+// A browser update may arrive before the desktop update.
+let serviceHeader = "X-Daybloom";
+const HEARTBEAT_ALARM = "daybloom-heartbeat";
 const FETCH_TIMEOUT_MS = 2000;
 const DEDUP_WINDOW_MS = 4000;
 const extension = globalThis.browser || globalThis.chrome;
@@ -121,7 +123,7 @@ async function shareIcon(tab, body, serial, signal) {
   if (!png.startsWith("iVBORw0KGgo")) return;
   await fetch(ENDPOINT + "/api/favicon", {
     method: "POST", redirect: "error", signal,
-    headers: {"X-Wellbeing": "1", "Content-Type": "application/json"},
+    headers: {[serviceHeader]: "1", "Content-Type": "application/json"},
     body: JSON.stringify({domain: body.domain, browser: body.browser, png}),
   });
 }
@@ -155,6 +157,7 @@ async function report(opts = {}) {
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const health = await fetch(`${ENDPOINT}/api/health`, {
+      headers: {"X-Daybloom": "1"},
       cache: "no-store",
       redirect: "error",
       signal: controller.signal,
@@ -166,14 +169,16 @@ async function report(opts = {}) {
       return { ok: false, status: health.status };
     }
     const state = await health.json();
-    if (!state || state.app !== "wellbeing" || n !== sequence) {
-      if (state && state.app !== "wellbeing") {
+    const known = state?.app === "daybloom" || state?.app === "wellbeing";
+    if (!known || n !== sequence) {
+      if (!known) {
         diag.connected = false;
         diag.lastError = "Unexpected local service on port 8765";
         setToolbarIcon("offline");
       }
-      return { ok: false, reason: state?.app !== "wellbeing" ? "wrong-service" : "superseded" };
+      return { ok: false, reason: !known ? "wrong-service" : "superseded" };
     }
+    serviceHeader = state.app === "daybloom" ? "X-Daybloom" : "X-Wellbeing";
     diag.connected = true;
     diag.paused = Boolean(state.paused);
     diag.serviceVersion = typeof state.version === "string" ? state.version : "";
@@ -187,7 +192,7 @@ async function report(opts = {}) {
     const res = await fetch(`${ENDPOINT}/api/tab`, {
       method: "POST",
       redirect: "error",
-      headers: { "Content-Type": "application/json", "X-Wellbeing": "1" },
+      headers: { "Content-Type": "application/json", [serviceHeader]: "1" },
       body: sig,
       signal: controller.signal,
     });
@@ -198,7 +203,7 @@ async function report(opts = {}) {
       diag.lastError = "";
       diag.lastMethod = incognito ? "private" : (body.domain ? "extension" : "none");
       setToolbarIcon("active");
-      if (!incognito && n === sequence && res.headers?.get("X-Wellbeing-Icon") === "1") {
+      if (!incognito && n === sequence && res.headers?.get(serviceHeader + "-Icon") === "1") {
         // Icon failure must never interrupt reporting on browsers without _favicon.
         await shareIcon(tab, body, n, controller.signal).catch(() => {});
       }
@@ -230,9 +235,9 @@ async function sendTestReport() {
     const res = await fetch(`${ENDPOINT}/api/tab`, {
       method: "POST",
       redirect: "error",
-      headers: { "Content-Type": "application/json", "X-Wellbeing": "1" },
+      headers: { "Content-Type": "application/json", [serviceHeader]: "1" },
       body: JSON.stringify({
-        title: "__wellbeing_ping__",
+        title: "__daybloom_ping__",
         domain: "test.invalid",
         audible: false,
         incognito: false,

@@ -39,9 +39,9 @@ function fmtAge(ms) {
 
 function extVersion() {
   try {
-    return extension.runtime.getManifest?.().version || "1.9.0";
+    return extension.runtime.getManifest?.().version || "1.9.1";
   } catch {
-    return "1.9.0";
+    return "1.9.1";
   }
 }
 
@@ -560,7 +560,10 @@ $("pause-btn").onclick = async () => {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(3000),
-      headers: { "Content-Type": "application/json", "X-Wellbeing": "1" },
+      headers: {
+        "Content-Type": "application/json",
+        [/^1\.(?:[0-8]\.|9\.0$)/.test(lastSummary?.version) ? "X-Wellbeing" : "X-Daybloom"]: "1",
+      },
       body: JSON.stringify({ paused: !paused }),
     });
     if (!res.ok) throw new Error("Denied");

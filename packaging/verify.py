@@ -8,7 +8,7 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-metadata = runpy.run_path("wellbeing/__init__.py")
+metadata = runpy.run_path("daybloom/__init__.py")
 version = metadata["__version__"]
 product = metadata["PRODUCT_NAME"]
 exe = Path(f"dist/{product}-{version}.exe").resolve()
@@ -40,18 +40,18 @@ with tempfile.TemporaryDirectory() as td:
     with ZipFile(payload) as z:
         assert z.testzip() is None
         assert not any(name.endswith((".db", ".log", "config.json", ".db-wal", ".db-shm")) for name in z.namelist())
-        for directory in ("wellbeing/web", "wellbeing/widget_themes"):
+        for directory in ("daybloom/web", "daybloom/widget_themes"):
             for asset in Path(directory).rglob("*"):
                 if asset.is_file():
                     assert asset.as_posix() in z.namelist(), f"Missing runtime asset: {asset}"
         for name in z.namelist():
-            if name.startswith("wellbeing/"):
+            if name.startswith("daybloom/"):
                 assert z.read(name) == Path(name).read_bytes()
         z.extractall(root)
     tcl_root = root / "tcl"
     tcl_lib = next((str(p) for p in sorted(tcl_root.glob("tcl*")) if (p / "init.tcl").is_file()), "")
     tk_lib = next((str(p) for p in sorted(tcl_root.glob("tk*")) if (p / "tk.tcl").is_file()), "")
-    env = dict(os.environ, WELLBEING_LAUNCHER=str(exe), WELLBEING_DATA=td)
+    env = dict(os.environ, DAYBLOOM_LAUNCHER=str(exe), DAYBLOOM_DATA=td)
     if tcl_lib:
         env["TCL_LIBRARY"] = tcl_lib
     if tk_lib:

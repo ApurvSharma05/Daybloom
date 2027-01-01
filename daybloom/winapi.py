@@ -165,7 +165,11 @@ def widget_shortcut(enabled, toggle, stop):
 def autostart_command_value():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
-            return winreg.QueryValueEx(key, "Wellbeing")[0]
+            for name in ("Daybloom", "Wellbeing"):
+                try:
+                    return winreg.QueryValueEx(key, name)[0]
+                except FileNotFoundError:
+                    continue
     except OSError:
         return None
 
@@ -177,10 +181,11 @@ def autostart_enabled():
 def set_autostart(command):
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         if command:
-            winreg.SetValueEx(key, "Wellbeing", 0, winreg.REG_SZ, command)
-        else:
+            winreg.SetValueEx(key, "Daybloom", 0, winreg.REG_SZ, command)
+        # Write the replacement before retiring the previous Run value.
+        for name in (("Wellbeing",) if command else ("Daybloom", "Wellbeing")):
             try:
-                winreg.DeleteValue(key, "Wellbeing")
+                winreg.DeleteValue(key, name)
             except FileNotFoundError:
                 pass
 

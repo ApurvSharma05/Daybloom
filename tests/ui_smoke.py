@@ -6,19 +6,19 @@ from pathlib import Path
 from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
-from wellbeing import config
-from wellbeing.server import make_server
-from wellbeing.tracker import Tracker
-from wellbeing.storage import Store, calendar_totals, summary
-from wellbeing.classify import TabReports
+from daybloom import config
+from daybloom.server import make_server
+from daybloom.tracker import Tracker
+from daybloom.storage import Store, calendar_totals, summary
+from daybloom.classify import TabReports
 
 
 def main():
     today = datetime(2026, 12, 20, 12)
     with tempfile.TemporaryDirectory() as tmp, patch.multiple(
             config, DATA_DIR=Path(tmp), CONFIG_PATH=Path(tmp)/"config.json"), patch(
-            "wellbeing.server.summary", side_effect=lambda db, name: summary(db, name, today)), patch(
-            "wellbeing.server.calendar_totals", side_effect=lambda db, a, b: calendar_totals(db, a, b, today)):
+            "daybloom.server.summary", side_effect=lambda db, name: summary(db, name, today)), patch(
+            "daybloom.server.calendar_totals", side_effect=lambda db, a, b: calendar_totals(db, a, b, today)):
         db = Store(Path(tmp)/"test.db")
         now = today.timestamp()
         db.add(now-90, now, "Test", "Demo", "", False)
@@ -29,7 +29,7 @@ def main():
         db.add(previous, previous+1800, "Spotify", "", "youtube.com", False)
         reports = TabReports()
         tracker = Tracker(db, None, reports, config.load())
-        from wellbeing.icons import app_icon
+        from daybloom.icons import app_icon
         import sys
         db.save_icon("app", "Test", app_icon(sys.executable))
         server = make_server(0, db, tracker, reports)
@@ -52,8 +52,10 @@ def main():
                 page.set_default_timeout(4000)
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
+                page.add_init_script("localStorage.setItem('wellbeing-theme', 'dark')")
                 page.goto("http://127.0.0.1:%d" % server.server_port)
                 page.wait_for_selector("#welcome[open]")
+                assert page.evaluate("localStorage.getItem('daybloom-theme')") == "dark"
                 assert "Registered" in page.inner_text("#welcome-start")
                 page.click("#welcome-options")
                 assert page.is_checked("#startup-toggle")

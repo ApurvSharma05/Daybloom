@@ -2,21 +2,21 @@ import os
 import sys
 from pathlib import Path
 
-home = Path(os.environ["WELLBEING_DATA"])
-sys.wellbeing_exe = os.environ.pop("WELLBEING_LAUNCHER")
+home = Path(os.environ["DAYBLOOM_DATA"])
+sys.daybloom_exe = os.environ.pop("DAYBLOOM_LAUNCHER")
 sys.path.insert(0, str(Path(__file__).parent))
 try:
-    from wellbeing import __main__ as app
+    from daybloom import __main__ as app
     if "--self-test" in sys.argv:
-        from wellbeing.server import WEB, FILES
-        from wellbeing.widget import DARK, render_hero_card
-        from wellbeing import widget_themes
+        from daybloom.server import WEB, FILES
+        from daybloom.widget import DARK, render_hero_card
+        from daybloom import widget_themes
         from tests.windows_smoke import main
         assert all((WEB / name).stat().st_size for name, _ in FILES.values())
         assert (WEB / "cloud.png").stat().st_size > 0
         assert widget_themes.read(widget_themes.CATALOG, "glass")["glass"]
         assert render_hero_card(264, 124, 20, dict(DARK, glass=True)).size == (264, 124)
-        assert app.autostart_command() == f'"{sys.wellbeing_exe}" --silent'
+        assert app.autostart_command() == f'"{sys.daybloom_exe}" --silent'
         assert app.icon_image(False, 2400).size == (64, 64)
         main()
         (home / "verified").touch()

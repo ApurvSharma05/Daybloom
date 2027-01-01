@@ -1,4 +1,4 @@
-"""Paths and settings. Everything lives in %LOCALAPPDATA%\\Wellbeing."""
+"""Paths and settings. New profiles live in %LOCALAPPDATA%\\Daybloom."""
 import json
 import os
 import re
@@ -9,11 +9,21 @@ from pathlib import Path
 
 from . import widget_themes
 
-DATA_DIR = Path(os.environ.get("WELLBEING_DATA")
-                or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Wellbeing")
+
+def data_directory(env):
+    override = env.get("DAYBLOOM_DATA") or env.get("WELLBEING_DATA")
+    if override:
+        return Path(override)
+    root = Path(env.get("LOCALAPPDATA") or Path.home())
+    current, previous = root / "Daybloom", root / "Wellbeing"
+    # Never split an existing SQLite profile across two directories.
+    return previous if previous.is_dir() and not current.exists() else current
+
+
+DATA_DIR = data_directory(os.environ)
 DB_PATH = DATA_DIR / "activity.db"
 CONFIG_PATH = DATA_DIR / "config.json"
-LOG_PATH = DATA_DIR / "wellbeing.log"
+LOG_PATH = DATA_DIR / "daybloom.log"
 
 _save_lock = threading.Lock()
 

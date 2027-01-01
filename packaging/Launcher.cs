@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Daybloom")]
 [assembly: AssemblyProduct("Daybloom")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.9.1.0")]
 
 class Launcher {
     static string FindLibrary(string root, string pattern, string marker) {
@@ -23,10 +23,13 @@ class Launcher {
     static int Main(string[] args) {
         bool check = Array.IndexOf(args, "--self-test") >= 0;
         bool silent = Array.IndexOf(args, "--silent") >= 0;
-        string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wellbeing");
+        string home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Daybloom");
         try {
             var assembly = Assembly.GetExecutingAssembly();
-            if (check) home = Path.Combine(Path.GetTempPath(), "Wbt-" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            if (check) home = Path.Combine(Path.GetTempPath(), "Daybloom-" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            // Match config.data_directory for users upgrading in place.
+            string previous = Path.Combine(Path.GetDirectoryName(home), "Wellbeing");
+            if (!check && !Directory.Exists(home) && Directory.Exists(previous)) home = previous;
             Directory.CreateDirectory(home);
             string runtime = Path.Combine(home, "runtime-" + assembly.ManifestModule.ModuleVersionId.ToString("N"));
             if (!Directory.Exists(runtime)) {
@@ -49,8 +52,8 @@ class Launcher {
             var info = new ProcessStartInfo(Path.Combine(runtime, "pythonw.exe"), options);
             info.WorkingDirectory = runtime;
             info.UseShellExecute = false;
-            info.EnvironmentVariables["WELLBEING_LAUNCHER"] = assembly.Location;
-            info.EnvironmentVariables["WELLBEING_DATA"] = home;
+            info.EnvironmentVariables["DAYBLOOM_LAUNCHER"] = assembly.Location;
+            info.EnvironmentVariables["DAYBLOOM_DATA"] = home;
             string tclRoot = Path.Combine(runtime, "tcl");
             string tclLib = FindLibrary(tclRoot, "tcl*", "init.tcl");
             string tkLib = FindLibrary(tclRoot, "tk*", "tk.tcl");

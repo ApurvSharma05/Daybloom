@@ -48,7 +48,8 @@ def make_server(port, store, tracker, reports, widget=None):
             self.send_header("Content-Security-Policy",
                              "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
             if request_icon:
-                self.send_header("X-Wellbeing-Icon", "1")
+                header = "X-Wellbeing-Icon" if "X-Wellbeing" in self.headers else "X-Daybloom-Icon"
+                self.send_header(header, "1")
             self.end_headers()
             if body is not None:
                 self.wfile.write(body)
@@ -90,7 +91,13 @@ def make_server(port, store, tracker, reports, widget=None):
             except ValueError:
                 return self._send(400)
             if url.path == "/api/health":
-                return self._json({"app": "wellbeing", "version": __version__, "paused": tracker.paused})
+                # Older extension builds check the exact service ID before reporting.
+                legacy = ("X-Daybloom" not in self.headers and
+                          (self.headers.get("Origin", "").startswith(("chrome-extension://", "moz-extension://"))
+                           or self.headers.get("Sec-Fetch-Site") == "cross-site"
+                           or self.headers.get("Sec-Fetch-Mode") == "cors"))
+                return self._json({"app": "wellbeing" if legacy else "daybloom",
+                                   "version": __version__, "paused": tracker.paused})
             if url.path in FILES:
                 name, kind = FILES[url.path]
                 return self._send(200, (WEB / name).read_bytes(), kind)
@@ -194,7 +201,8 @@ def make_server(port, store, tracker, reports, widget=None):
             origin = self.headers.get("Origin", "")
             own = f"http://{self.headers.get('Host')}"
             extension = re.fullmatch(r"chrome-extension://[a-p]{32}|moz-extension://[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", origin)
-            if (self.headers.get_all("X-Wellbeing") != ["1"]
+            tokens = self.headers.get_all("X-Daybloom", []) + self.headers.get_all("X-Wellbeing", [])
+            if (tokens != ["1"]
                     or len(self.headers.get_all("Origin", [])) != 1):
                 return False
             if self.path in ("/api/tab", "/api/favicon"):

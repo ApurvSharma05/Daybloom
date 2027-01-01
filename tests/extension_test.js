@@ -31,7 +31,7 @@ function makeEnv(options = {}) {
   const iconCalls = [];
   const removedKeys = [];
   let tab = options.tab || { title: "Private name", url: "https://secret.example", audible: true, incognito: true };
-  let health = options.health || { app: "wellbeing", version: "1.9.0", paused: false };
+  let health = options.health || { app: "daybloom", version: "1.9.1", paused: false };
   const sentList = [];
   let fetchDelay = 0;
 
@@ -81,7 +81,7 @@ function makeEnv(options = {}) {
       if (url.startsWith("chrome-extension://")) {
         return {ok:true, arrayBuffer: async () => fs.readFileSync("extension/icons/icon32.png")};
       }
-      return { ok: true, status: 204, headers:{get: key => options.want && key === "X-Wellbeing-Icon" ? "1" : null} };
+      return { ok: true, status: 204, headers:{get: key => options.want && key === "X-Daybloom-Icon" ? "1" : null} };
     },
   });
   vm.runInContext(fs.readFileSync("extension/background.js", "utf8"), ctx);
@@ -103,11 +103,15 @@ function makeEnv(options = {}) {
   // Legacy storage keys cleared on startup.
   assert.deepEqual(env.removedKeys.sort(), ["lastState", "port"]);
 
+  const previous = makeEnv({health: {app: "wellbeing", version: "1.9.0", paused: false}});
+  await previous.ctx.report();
+  assert.equal(previous.sentList[0].opts.headers["X-Wellbeing"], "1");
+
   // 1. Incognito sends zero title/domain/audio.
   await env.ctx.report();
   assert.equal(env.sentList.length, 1);
   assert.equal(env.sentList[0].url, "http://127.0.0.1:8765/api/tab");
-  assert.equal(env.sentList[0].opts.headers["X-Wellbeing"], "1");
+  assert.equal(env.sentList[0].opts.headers["X-Daybloom"], "1");
   assert.deepEqual(JSON.parse(env.sentList[0].opts.body), {
     title: "", domain: "", audible: false, incognito: true, browser: "brave.exe",
   });
@@ -125,13 +129,13 @@ function makeEnv(options = {}) {
   assert.equal(env.sentList.length, 2);
 
   // 4. Forced heartbeat bypasses dedup and records heartbeat timestamp.
-  env.listeners.alarm[0]({ name: "wellbeing-heartbeat" });
+  env.listeners.alarm[0]({ name: "daybloom-heartbeat" });
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(env.sentList.length, 3);
   assert.ok(vm.runInContext("diag.lastHeartbeatAt", env.ctx) > 0);
 
   // 5. Paused state stops sending /api/tab and switches icon to paused.
-  env.setHealth({ app: "wellbeing", version: "1.9.0", paused: true });
+  env.setHealth({ app: "daybloom", version: "1.9.1", paused: true });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 3);
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("paused16.png")));
@@ -148,7 +152,7 @@ function makeEnv(options = {}) {
   assert.equal(off.reason, "offline");
   assert.ok(env.iconCalls.some((ic) => ic[16].includes("offline16.png")));
   env.setOffline(false);
-  env.setHealth({ app: "wellbeing", version: "1.9.0", paused: false });
+  env.setHealth({ app: "daybloom", version: "1.9.1", paused: false });
   await env.ctx.report({ force: true });
   assert.equal(env.sentList.length, 4);
 

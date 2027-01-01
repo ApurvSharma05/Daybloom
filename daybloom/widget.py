@@ -1756,7 +1756,7 @@ def _http_set_paused(port, paused):
     req = urllib.request.Request(
         base + "/api/pause",
         data=json.dumps({"paused": bool(paused)}).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Origin": base, "X-Wellbeing": "1"},
+        headers={"Content-Type": "application/json", "Origin": base, "X-Daybloom": "1"},
         method="POST",
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -1765,7 +1765,7 @@ def _http_set_paused(port, paused):
 
 
 def main():
-    """Standalone desktop widget mode: python -m wellbeing.widget"""
+    """Standalone desktop widget mode: python -m daybloom.widget"""
     cfg = config.load()
     port = cfg["port"]
     url = f"http://127.0.0.1:{port}/"

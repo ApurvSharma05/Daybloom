@@ -10,11 +10,11 @@ import tempfile
 import threading
 import time
 
-from wellbeing import config
-from wellbeing.classify import TabReports
-from wellbeing.server import make_server
-from wellbeing.storage import Store, summary
-from wellbeing.tracker import Tracker
+from daybloom import config
+from daybloom.classify import TabReports
+from daybloom.server import make_server
+from daybloom.storage import Store, summary
+from daybloom.tracker import Tracker
 
 
 def _pct(values, q):
@@ -56,7 +56,7 @@ def main():
             with closing(http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=15)) as conn:
                 if i == 0:
                     conn.request("POST", "/api/export", b'{"format":"csv"}', {
-                        "Origin": f"http://127.0.0.1:{server.server_port}", "X-Wellbeing": "1"})
+                        "Origin": f"http://127.0.0.1:{server.server_port}", "X-Daybloom": "1"})
                 else:
                     name = ("today", "week", "month")[i % 3]
                     conn.request("GET", "/api/summary?range=" + name)

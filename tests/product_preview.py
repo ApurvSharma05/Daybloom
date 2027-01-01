@@ -8,11 +8,11 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 
-from wellbeing import config
-from wellbeing.classify import TabReports
-from wellbeing.server import make_server
-from wellbeing.storage import Store, calendar_totals, summary
-from wellbeing.tracker import Tracker
+from daybloom import config
+from daybloom.classify import TabReports
+from daybloom.server import make_server
+from daybloom.storage import Store, calendar_totals, summary
+from daybloom.tracker import Tracker
 
 
 def seed(store, now):
@@ -171,8 +171,8 @@ def main():
     now = datetime(2026, 5, 21, 20)
     with TemporaryDirectory() as temp, patch.multiple(
         config, DATA_DIR=Path(temp), CONFIG_PATH=Path(temp) / "config.json"
-    ), patch("wellbeing.server.summary", side_effect=lambda db, name: summary(db, name, now)), patch(
-        "wellbeing.server.calendar_totals", side_effect=lambda db, a, b: calendar_totals(db, a, b, now)
+    ), patch("daybloom.server.summary", side_effect=lambda db, name: summary(db, name, now)), patch(
+        "daybloom.server.calendar_totals", side_effect=lambda db, a, b: calendar_totals(db, a, b, now)
     ):
         store = Store(Path(temp) / "sample.db")
         seed(store, now)

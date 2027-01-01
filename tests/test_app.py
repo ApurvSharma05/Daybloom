@@ -6,11 +6,11 @@ import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from wellbeing.classify import TabReports, classify
-from wellbeing.server import make_server
-from wellbeing.storage import Store, summary
-from wellbeing.tracker import Tracker
-from wellbeing.widget import DARK, LIGHT, fmt_duration, render_donut, truncate
+from daybloom.classify import TabReports, classify
+from daybloom.server import make_server
+from daybloom.storage import Store, summary
+from daybloom.tracker import Tracker
+from daybloom.widget import DARK, LIGHT, fmt_duration, render_donut, truncate
 
 CFG = {"idle_minutes": 3, "passive_cap_minutes": 120, "poll_seconds": 1, "store_titles": True}
 T0 = datetime(2026, 12, 30, 10, 0).timestamp()
@@ -203,10 +203,25 @@ class ServerTests(Base):
             with e:
                 return e.code
 
+    def test_health_recognizes_both_extension_generations(self):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        origin = {"Origin": "chrome-extension://" + "a"*32}
+        for headers, expected in [({}, "daybloom"), (origin, "wellbeing"),
+                                  ({**origin, "X-Daybloom": "1"}, "daybloom")]:
+            req = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/health", headers=headers)
+            with opener.open(req) as response:
+                self.assertEqual(json.load(response)["app"], expected)
+
+    def test_upgrade_headers_are_mutually_exclusive(self):
+        origin = {"Origin": f"http://127.0.0.1:{self.port}"}
+        old = {**origin, "X-Wellbeing": "1"}
+        self.assertEqual(self.code("/api/pause", {"paused": True}, old), 200)
+        self.assertEqual(self.code("/api/pause", {"paused": False}, {**old, "X-Daybloom": "1"}), 403)
+
     def test_extension_icon_requires_a_matched_saved_tab(self):
-        from wellbeing.logos import fallback
-        ext = {"Origin": "chrome-extension://" + "a"*32, "X-Wellbeing": "1"}
-        own = {"Origin": f"http://127.0.0.1:{self.port}", "X-Wellbeing": "1"}
+        from daybloom.logos import fallback
+        ext = {"Origin": "chrome-extension://" + "a"*32, "X-Daybloom": "1"}
+        own = {"Origin": f"http://127.0.0.1:{self.port}", "X-Daybloom": "1"}
         tab = dict(browser="chrome.exe", domain="music.example", title="Song")
         body = dict(browser=tab["browser"], domain=tab["domain"],
                     png=fallback("site","youtube.com").split(",")[1])
@@ -237,7 +252,7 @@ class ServerTests(Base):
         own = f"http://127.0.0.1:{self.port}"
         tab = {"title": "x", "domain": "x.com"}
         self.assertEqual(self.code("/api/health"), 200)
-        self.assertEqual(self.code("/api/tab", tab, {"Origin": "chrome-extension://abc", "X-Wellbeing": "1"}), 403)
+        self.assertEqual(self.code("/api/tab", tab, {"Origin": "chrome-extension://abc", "X-Daybloom": "1"}), 403)
         self.assertEqual(self.code("/"), 200)
         self.assertEqual(self.code("/favicon.svg"), 200)
         self.assertEqual(self.code("/api/summary?range=week"), 200)
@@ -246,11 +261,11 @@ class ServerTests(Base):
         self.assertEqual(self.code("/api/summary", headers={"Host": "evil.example"}), 403)
         self.assertEqual(self.code("/api/tab", tab, {"Origin": "https://evil.example"}), 403)
         self.assertEqual(self.code("/api/tab", tab, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}), 403)
-        self.assertEqual(self.code("/api/tab", tab, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 204)
+        self.assertEqual(self.code("/api/tab", tab, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Daybloom": "1"}), 204)
         # Synthetic test report must validate headers and return 204 without overwriting latest report.
         before_latest = dict(self.reports.latest)
-        self.assertEqual(self.code("/api/tab", {"title": "__wellbeing_ping__", "domain": "test.invalid", "test": True},
-                                   {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 204)
+        self.assertEqual(self.code("/api/tab", {"title": "__daybloom_ping__", "domain": "test.invalid", "test": True},
+                                   {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Daybloom": "1"}), 204)
         self.assertEqual(self.reports.latest, before_latest)
         # Extension summary must never expose window titles and must honor privacy flags.
         self.store.add(T0, T0 + 180, "Brave", "SECRET_TITLE", "youtube.com", 0)
@@ -267,15 +282,15 @@ class ServerTests(Base):
         self.assertEqual(inc_sum["current_domain"], "")
         self.assertEqual(self.code("/api/pause", {"paused": True}, {"Origin": "https://evil.example"}), 403)
         self.assertEqual(self.code("/api/pause", {"paused": False}, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}), 403)
-        self.assertEqual(self.code("/api/pause", {"paused": True}, {"Origin": own, "X-Wellbeing": "1"}), 200)
+        self.assertEqual(self.code("/api/pause", {"paused": True}, {"Origin": own, "X-Daybloom": "1"}), 200)
         self.assertTrue(self.tracker.paused)
         self.assertEqual(self.code("/api/pause", {"paused": False},
-                                   {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 200)
+                                   {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Daybloom": "1"}), 200)
         self.assertFalse(self.tracker.paused)
         self.assertEqual(self.code("/api/widget", {"visible": False}, {"Origin": "https://evil.example"}), 403)
-        self.assertEqual(self.code("/api/widget", {"visible": False}, {"Origin": own, "X-Wellbeing": "1"}), 200)
+        self.assertEqual(self.code("/api/widget", {"visible": False}, {"Origin": own, "X-Daybloom": "1"}), 200)
         self.assertFalse(self.widget.visible)
-        headers = {"Origin": own, "X-Wellbeing": "1"}
+        headers = {"Origin": own, "X-Daybloom": "1"}
         self.assertEqual(self.code("/api/pause", {"paused": "false"}, headers), 400)
         self.assertEqual(self.code("/api/settings", {"port": 1234}, headers), 400)
         self.assertEqual(self.code("/api/delete", {"before": "all"}, headers), 400)
@@ -290,7 +305,7 @@ class ServerTests(Base):
         self.assertEqual(changes, [False, "quit"])
         for path in ("/api/quit", "/api/settings", "/api/delete", "/api/export", "/api/widget", "/api/startup"):
             self.assertEqual(self.code(path, {}, {"Origin": own}), 403)
-            self.assertEqual(self.code(path, {}, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Wellbeing": "1"}), 403)
+            self.assertEqual(self.code(path, {}, {"Origin": "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "X-Daybloom": "1"}), 403)
 
 
 if __name__ == "__main__":

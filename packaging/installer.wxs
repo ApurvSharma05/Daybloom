@@ -8,20 +8,20 @@
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Daybloom">
         <Component Id="LauncherComponent" Guid="*">
-          <File Id="WellbeingLauncher" Source="$(var.Launcher)" Name="Daybloom.exe" KeyPath="yes" />
+          <File Id="DaybloomLauncher" Source="$(var.Launcher)" Name="Daybloom.exe" KeyPath="yes" />
         </Component>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenuShortcut" Guid="*">
-        <Shortcut Id="WellbeingMenu" Name="Daybloom" Target="[#WellbeingLauncher]" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKMU" Key="Software\Wellbeing" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="DaybloomMenu" Name="Daybloom" Target="[#DaybloomLauncher]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\Daybloom" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
     <ComponentGroup Id="SupportFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.Assets)\**" />
     </ComponentGroup>
-    <Feature Id="Wellbeing" Title="Daybloom" Level="1">
+    <Feature Id="Daybloom" Title="Daybloom" Level="1">
       <ComponentRef Id="LauncherComponent" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentGroupRef Id="SupportFiles" />

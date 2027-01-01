@@ -85,10 +85,10 @@ The existing month grid scales colour against its busiest day. That means a sing
 
 ### Local implementation
 
-1. In `wellbeing/storage.py`, extract day bucketing shared with summary calculations. Clip overlapping sessions to the requested interval and split at consecutive local midnights. Advance civil dates instead of adding 86,400 seconds. Match existing overlap and rounding rules.
-2. In `wellbeing/server.py`, add a read-only `GET /api/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD`. Both dates are inclusive. Reject malformed, reversed or over-366-day spans with HTTP 400. Apply existing loopback and Host rules. Return local today, requested bounds and daily seconds only. Use null for absent evidence. Derive future cells from local today.
+1. In `daybloom/storage.py`, extract day bucketing shared with summary calculations. Clip overlapping sessions to the requested interval and split at consecutive local midnights. Advance civil dates instead of adding 86,400 seconds. Match existing overlap and rounding rules.
+2. In `daybloom/server.py`, add a read-only `GET /api/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD`. Both dates are inclusive. Reject malformed, reversed or over-366-day spans with HTTP 400. Apply existing loopback and Host rules. Return local today, requested bounds and daily seconds only. Use null for absent evidence. Derive future cells from local today.
 3. Read a single bounded range through the existing reader connection. Avoid one query per day, raw session payloads and loading a year on dashboard startup. First measure the query on the existing synthetic workload. Add a cache only if measurements justify its invalidation complexity.
-4. In `wellbeing/web/app.js`, split `renderInsights` into observation selection, calendar rendering and navigation. Replace the forced month request with the selected range. Keep monthly recap data separate so opening a weekly view cannot change the recap period. Reuse `showTimeline` for day details.
+4. In `daybloom/web/app.js`, split `renderInsights` into observation selection, calendar rendering and navigation. Replace the forced month request with the selected range. Keep monthly recap data separate so opening a weekly view cannot change the recap period. Reuse `showTimeline` for day details.
 5. Refresh visible totals after deletion, pruning, restore and local midnight. Cancel superseded requests. Keep the current view usable if the calendar alone fails.
 
 **Acceptance fixture** — Seed 23:50–00:20 across two dates. Expect 10 minutes on the first and 20 on the second. Add 40 minutes to the second date and verify the one-hour shade everywhere. Delete that extra session and verify all three views return to the lower shade. Delete the remaining session and expect no recorded activity.
@@ -105,7 +105,7 @@ The 1.8 screenshot shows three bright circular buttons competing with the total 
 
 These are prototype dimensions. Measure actual Tk font bounds and revise before locking them.
 
-- [ ] Start with Compact in `wellbeing/widget.py`. Use one quiet surface, no bright inner rim, 14 px horizontal padding, a 44 px ring and a consistent baseline for hours and minutes. Use native rounding where available and an opaque fallback.
+- [ ] Start with Compact in `daybloom/widget.py`. Use one quiet surface, no bright inner rim, 14 px horizontal padding, a 44 px ring and a consistent baseline for hours and minutes. Use native rounding where available and an opaque fallback.
 - [ ] Reserve a fixed trailing area for Pause and Open dashboard. Reveal borderless controls on hover or keyboard focus. Keep Resume visible while paused. Move layout changes into the context menu. Keep Quit reachable from both the widget menu and dashboard.
 - [ ] Keep drag targets separate from actions. Preserve position, opacity, topmost state and current layout across upgrades. Map the existing compact flag once and keep the old setting readable for rollback.
 - [ ] Use the existing local icon cache with a monogram fallback. Replace the app line with Away, Locked, Paused or Offline when appropriate. Never leave the previous app visible during a private or excluded session.
@@ -158,7 +158,7 @@ Fix repeated confusion and repeat the failed tasks before release. Keep the pilo
 **Distribution and rollback**
 
 - [ ] Test fresh Windows 10 and 11 accounts and a 1.8 upgrade with a synthetic history. Verify one sign-in entry, a real Chromium extension session, private browsing behavior, widget restoration and immediate port reuse after Quit.
-- [ ] Preserve `%LOCALAPPDATA%\Wellbeing`, the existing preference keys and extension protocol. Keep the dashboard on loopback. Calendar, themes and icons must work offline with optional companion sharing disabled.
+- [ ] Preserve `%LOCALAPPDATA%\Daybloom`, the existing preference keys and extension protocol. Keep the dashboard on loopback. Calendar, themes and icons must work offline with optional companion sharing disabled.
 - [ ] Prefer a read-only calendar change with no schema migration. Rehearse quitting, backing up the data folder, installing the candidate and reopening the same history with 1.8. Block release on data loss, privacy leaks or unresponsive Quit.
 - [ ] Resolve signing status, dependency notices, contributor permissions and brand review before commercial distribution. Document any remaining limitations in the [evaluation guide](EVALUATION.md).
 

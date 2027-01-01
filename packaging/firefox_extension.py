@@ -9,6 +9,7 @@ def write_firefox_zip(source, output):
     manifest["permissions"].remove("favicon")
     manifest["host_permissions"] = ["http://127.0.0.1/*"]
     manifest["background"] = {"scripts": [manifest["background"]["service_worker"]]}
+    # Keep the established Firefox ID so updates retain permissions and settings.
     manifest["browser_specific_settings"] = {
         "gecko": {"id": "wellbeing-local@example.invalid", "strict_min_version": "140.0"},
     }

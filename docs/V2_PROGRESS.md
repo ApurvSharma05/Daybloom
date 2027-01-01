@@ -9,22 +9,22 @@ All existing uncommitted Codex work was preserved.
 ## Sprint 1 — Desktop Widget Redesign
 
 ### Changes implemented
-- Redesigned `wellbeing/widget.py` with three stable layouts:
+- Redesigned `daybloom/widget.py` with three stable layouts:
   - **Minimal** (`160 × 56` logical inner px; `162 × 58` with 1 px fallback border): 36 px ring, baseline-aligned duration readout, subtle status dot + label.
   - **Compact** (default; `280 × 72` logical inner px; `282 × 74` with 1 px fallback border): 44 px 4× supersampled donut ring, prominent total, real current-app icon (or rounded monogram fallback), truncated app name, and fixed-width trailing action rail (`Pause`/`Resume` and `Open dashboard`). Controls reveal on hover or keyboard focus; **Resume** stays visible while paused without shifting the layout.
   - **Detailed** (`252 × 315` logical inner px; `254 × 317` with 1 px fallback border): compact status header, quiet horizontal hero with 56 px ring and current app line, higher-contrast empty-state ring track, steady 3-row Top apps list with real icons and bars, and sleek 32 px `Dashboard` / `Pause` actions.
 - Removed the harsh white inner lip and Gaussian halo from `_glass_surface`; replaced with a quiet hairline edge (`border_alpha=24` / `20`) and softened glass palette tokens.
 - Updated `winapi.enable_rounded_corners` to accept a theme-matched `border_color` (or `DWMWA_COLOR_NONE` for glass) instead of Windows' default bright rim.
-- Enriched `fetch_widget_summary()` in `wellbeing/__main__.py` to resolve `current_app_icon` safely only when `not paused` and `status == "active"`.
-- Added `widget_layout` (`"minimal" | "compact" | "detailed"`) in `wellbeing/config.py` while keeping `widget_compact` synced for rollback and preserving existing 1.8 `config.json` preferences on upgrade (`widget_compact: false` → `"detailed"`, `true` → `"compact"`).
+- Enriched `fetch_widget_summary()` in `daybloom/__main__.py` to resolve `current_app_icon` safely only when `not paused` and `status == "active"`.
+- Added `widget_layout` (`"minimal" | "compact" | "detailed"`) in `daybloom/config.py` while keeping `widget_compact` synced for rollback and preserving existing 1.8 `config.json` preferences on upgrade (`widget_compact: false` → `"detailed"`, `true` → `"compact"`).
 - Added a `Layout` submenu (`Minimal`, `Compact`, `Detailed`) to the widget context menu.
 - Verified privacy states (`paused`, `idle`/`Away`, `locked`/`Locked`, `excluded`/`Excluded`, `offline`/`Offline`, `error`/`Unavailable`) never display the previous app name or icon.
 
 ### Files modified
-- `wellbeing/widget.py`
-- `wellbeing/winapi.py`
-- `wellbeing/config.py`
-- `wellbeing/__main__.py`
+- `daybloom/widget.py`
+- `daybloom/winapi.py`
+- `daybloom/config.py`
+- `daybloom/__main__.py`
 - `tests/test_widget_layout.py`
 
 ### Visual evidence (synthetic data)
@@ -42,9 +42,9 @@ All existing uncommitted Codex work was preserved.
 
 ### Changes implemented
 - Removed Windows-side phone/Android companion integration:
-  - Deleted `wellbeing/companion.py` and `tests/test_companion.py`.
-  - Removed `Companion`, `snapshot`, `companion_path`, and `POST /api/companion` from `wellbeing/server.py` and `wellbeing/__main__.py`.
-  - Removed `#companion-settings` from `wellbeing/web/index.html` and companion handlers from `wellbeing/web/app.js`.
+  - Deleted `daybloom/companion.py` and `tests/test_companion.py`.
+  - Removed `Companion`, `snapshot`, `companion_path`, and `POST /api/companion` from `daybloom/server.py` and `daybloom/__main__.py`.
+  - Removed `#companion-settings` from `daybloom/web/index.html` and companion handlers from `daybloom/web/app.js`.
   - Removed companion self-test import/check from `packaging/bootstrap.py` and `Companion.start` patch from `tests/product_preview.py`.
   - Removed the `android` job from `.github/workflows/checks.yml`.
   - Removed Android companion sections and copy from `README.md`, `PRIVACY.md`, `START-HERE.txt`, `docs/index.html`, and `docs/EVALUATION.md`.
@@ -52,7 +52,7 @@ All existing uncommitted Codex work was preserved.
 ### Cleaned up for v1.9
 - Deleted the unused `android/` directory and unreferenced `docs/images/android-*.{png,gif}`, `dashboard-tour.gif`, and legacy `widget-*.png` assets.
 - Refreshed `docs/images/dashboard-*.png` and `docs/images/themes.png` with v1.9 synthetic-data renders.
-- Removed unused `render_vector_icon` branches (`grid`, `expand`, `halo_dot`) and unused `border`/`border_w` parameters from `render_pill_button` in `wellbeing/widget.py`.
+- Removed unused `render_vector_icon` branches (`grid`, `expand`, `halo_dot`) and unused `border`/`border_w` parameters from `render_pill_button` in `daybloom/widget.py`.
 - Removed `build/`, `__pycache__/`, and stale `dist/` artifacts (leaving only any currently running locked executable untouched; gitignored).
 
 ---
@@ -60,7 +60,7 @@ All existing uncommitted Codex work was preserved.
 ## Sprint 2 — Layered Insights Information Architecture
 
 ### Changes implemented
-- Rebuilt `#insights` dialog in `wellbeing/web/index.html`, `wellbeing/web/app.css`, and `wellbeing/web/app.js` using progressive disclosure:
+- Rebuilt `#insights` dialog in `daybloom/web/index.html`, `daybloom/web/app.css`, and `daybloom/web/app.js` using progressive disclosure:
   - **Layer 1 (`overview`)**: single headline + at most 2 supporting rows (total ≤ 3 observations), rolling 30-day heatmap preview, and 4 navigation cards (`Trends`, `Activity`, `Breakdown`, `Calendar`). Fits inside a `1366 × 768` viewport with no scrolling.
   - **Layer 2 (`trends`, `activity`, `breakdown`, `calendar`)**: focused views with `← Insights` Back button restoring previous layer and keyboard focus.
     - `Trends`: daily bars with optional previous-period comparison (falls back to last 7 days when launched from `Today`/`Yesterday`).
@@ -73,26 +73,26 @@ All existing uncommitted Codex work was preserved.
 - Triggered `refreshOpenInsights()` after single-session deletion, range deletion, backup restore, history wipe, and local midnight rollover.
 
 ### Files modified
-- `wellbeing/storage.py`
-- `wellbeing/web/index.html`
-- `wellbeing/web/app.css`
-- `wellbeing/web/app.js`
+- `daybloom/storage.py`
+- `daybloom/web/index.html`
+- `daybloom/web/app.css`
+- `daybloom/web/app.js`
 
 ---
 
 ## Sprint 3 — Bounded Calendar API & Activity Heatmap
 
 ### Changes implemented
-- Extracted civil-day bucketing `bucket_by_day` and `calendar_totals` in `wellbeing/storage.py`:
+- Extracted civil-day bucketing `bucket_by_day` and `calendar_totals` in `daybloom/storage.py`:
   - Clips overlapping sessions to requested bounds and advances local civil dates (never adds 86,400 s).
   - Uses a single bounded `SELECT start,end FROM sessions WHERE end>? AND start<? AND end>start` snapshot on `store.reader()`.
   - Guarded hourly DST fall-back loops in `_summarize` against non-advancing repeated timestamps.
   - Returns `null` for absent evidence (does not invent confirmed-zero days).
-- Added read-only `GET /api/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` in `wellbeing/server.py`:
+- Added read-only `GET /api/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` in `daybloom/server.py`:
   - Strict `YYYY-MM-DD` validation, rejects missing/duplicate/malformed/reversed/>366-day spans with HTTP 400.
   - Behind existing `Host` validation, CSP, `no-store`, `nosniff`, and `Referrer-Policy: no-referrer`.
   - Returns only `{today, from, to, days: [{date, seconds}]}` — no app names, window titles, domains, or raw sessions.
-- Implemented all three heatmap views in `wellbeing/web/app.js` and `wellbeing/web/app.css`:
+- Implemented all three heatmap views in `daybloom/web/app.js` and `daybloom/web/app.css`:
   - Rolling 30-day preview (2 rows of 15 on desktop, 10-column wrap on narrow screens, endpoints labeled).
   - Dedicated Sunday-first Month calendar with Previous / Next / Today navigation.
   - GitHub-inspired Sunday-first Year heatmap supporting 52–54 week columns (including leap years such as 2000), clickable month labels to zoom into Month view, narrow-screen quarter reflow, and an accessible `Show as list` alternative.
@@ -100,8 +100,8 @@ All existing uncommitted Codex work was preserved.
 - Added `tests/test_calendar.py` covering the `23:50–00:20` midnight fixture (+40 m, delete extra, delete spanning), exact-midnight end boundary, leap day (`2028-02-29`), year boundary, 54-column year (`2000`), prune/restore consistency, HTTP validation, Host checks, and payload privacy.
 
 ### Files modified / created
-- `wellbeing/storage.py`
-- `wellbeing/server.py`
+- `daybloom/storage.py`
+- `daybloom/server.py`
 - `tests/test_calendar.py`
 
 ---
@@ -109,7 +109,7 @@ All existing uncommitted Codex work was preserved.
 ## Sprint 4 & Sprint 5 — Design System, Themes & Dashboard Refinement
 
 ### Changes implemented
-- Added semantic CSS tokens in `wellbeing/web/app.css` for `--accent-ink`, `--heat-1`..`--heat-5`, `--heat-empty-line`, `--tooltip-bg`, `--tooltip-ink`, and custom subtle scrollbars.
+- Added semantic CSS tokens in `daybloom/web/app.css` for `--accent-ink`, `--heat-1`..`--heat-5`, `--heat-empty-line`, `--tooltip-bg`, `--tooltip-ink`, and custom subtle scrollbars.
 - Dynamically calculated WCAG luminance contrast in `setupDashboardThemes()` so `--accent-ink` and `--heat-1`..`--heat-5` stay legible across all 8 palettes (including Eclipse's citrus lime accent on near-black surface).
 - Added explicit **Match widget theme** button (`#match-widget-theme`) in the Dashboard themes dialog using the validated `POST /api/widget-themes` endpoint; background tabs never auto-sync the widget theme.
 - Refined light-mode `--heat-4` (`84%` accent mix) for stronger text contrast and kept transitions ≤ 140 ms with `@media (prefers-reduced-motion: reduce)` disabling all transitions.
@@ -126,8 +126,8 @@ All existing uncommitted Codex work was preserved.
 ## Sprint 6 — Code Audit, Performance Benchmark & Verification
 
 ### Audit findings
-- AST import audit across all `wellbeing/*.py` modules found **0 unused imports**.
-- `py_compile` passed across all 13 Python modules in `wellbeing/`.
+- AST import audit across all `daybloom/*.py` modules found **0 unused imports**.
+- `py_compile` passed across all 13 Python modules in `daybloom/`.
 - Eliminated redundant triple SQL query inside `storage.summary()` for `today`/`yesterday` (now uses 1 bounded query per call).
 - Added `AbortController` request cancellation to dashboard and Insights fetches to prevent stale overwrites.
 
@@ -147,7 +147,7 @@ All existing uncommitted Codex work was preserved.
 - `python -m tests.product_preview` → **exit 0** (all 8 themes, resolution matrix, Insights, Month/Year Calendar, keyboard nav, Escape layering)
 - `python -m tests.ui_smoke` → **Chrome dashboard smoke test passed**
 - `python -m tests.popup_smoke` → **Chrome popup fixtures passed (11 checks)**
-- `node --check wellbeing/web/app.js`, `extension/background.js`, `extension/popup.js` → **exit 0**
+- `node --check daybloom/web/app.js`, `extension/background.js`, `extension/popup.js` → **exit 0**
 - `node tests/extension_test.js` → **Extension payload, privacy and favicon checks passed**
 
 ### Remaining tasks before v2.0 release

@@ -7,13 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from wellbeing import logos
-from wellbeing.storage import Store
+from daybloom import logos
+from daybloom.storage import Store
 
 
 class LogoTests(unittest.TestCase):
     def test_specific_brand_before_parent_and_aliases(self):
-        from wellbeing import categories, classify
+        from daybloom import categories, classify
         self.assertEqual(logos.fallback("site", "m.youtube.com"), logos.fallback("site", "youtube.com"))
         self.assertNotEqual(logos.fallback("site", "music.youtube.com"), logos.fallback("site", "youtube.com"))
         self.assertIsNone(logos.fallback("site", "notyoutube.com"))
@@ -39,7 +39,7 @@ class LogoTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "Windows shortcuts")
     def test_historical_shortcut_icon_and_remote_rejection(self):
-        from wellbeing import icons
+        from daybloom import icons
         header = bytearray(76)
         header[:20] = bytes.fromhex("4c000000 01140200 0000 0000 c000 000000000046")
         struct.pack_into("<I", header, 20, 128 | 64 | 32)
@@ -98,7 +98,7 @@ class LogoTests(unittest.TestCase):
                 db.prune(25)
                 self.assertFalse(db.has_favicon("video.example"))
                 self.assertEqual(db.db.execute("select count(*) from icons").fetchone()[0], 1)
-                with patch("wellbeing.storage.ICON_BUDGET", len(blob)):
+                with patch("daybloom.storage.ICON_BUDGET", len(blob)):
                     db.save_icon("site", "other.example", blob)
                     self.assertEqual(db.db.execute("select name from icons").fetchall(), [("other.example",)])
                 db.trim_after(29, 1)

@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from wellbeing import config, widget_themes
-from wellbeing.widget import _resolve_palette
+from daybloom import config, widget_themes
+from daybloom.widget import _resolve_palette
 
 
 class ThemePackTests(unittest.TestCase):

@@ -4,9 +4,17 @@ let range = "today", data = null, selected = null; // {type:"app"|"site"|"hour"|
 let lastRender = "";
 const slots = new Map(); // app -> colour slot, so a colour stays with its app
 
-// Keep the original preference key so existing profiles retain their choice.
+// Carry preferences forward without overriding newer dashboard settings.
+try {
+  for (const suffix of ["theme", "welcome", "developer"]) {
+    const key = "daybloom-" + suffix;
+    const prior = localStorage.getItem("wellbeing-" + suffix);
+    if (prior !== null && localStorage.getItem(key) === null) localStorage.setItem(key, prior);
+  }
+} catch { /* Storage can be disabled by browser policy. */ }
+
 function setupDashboardThemes() {
-  const key = "wellbeing-theme";
+  const key = "daybloom-theme";
   const root = document.documentElement;
   const panel = $("dashboard-themes");
   const palettes = new Map([
@@ -626,7 +634,7 @@ const startupNotes = {
 };
 const welcome = $("welcome"), startupToggle = $("startup-toggle");
 let startupBusy = false;
-welcome.onclose = () => localStorage.setItem("wellbeing-welcome", "seen");
+welcome.onclose = () => localStorage.setItem("daybloom-welcome", "seen");
 $("welcome-go").onclick = () => welcome.close();
 $("welcome-options").onclick = () => {
   welcome.close();
@@ -638,7 +646,7 @@ function showStartup(state) {
   startupToggle.checked = state !== "off";
   $("startup-note").textContent = startupNotes[state];
   $("welcome-start").textContent = startupNotes[state];
-  if (!localStorage.getItem("wellbeing-welcome") && !document.querySelector("dialog[open]")) {
+  if (!localStorage.getItem("daybloom-welcome") && !document.querySelector("dialog[open]")) {
     welcome.showModal();
   }
 }
@@ -805,7 +813,7 @@ function feedback(text) {
 async function localPost(path, body) {
   const response = await fetch("/api/" + path, {
     method: "POST", redirect: "error",
-    headers: {"X-Wellbeing": "1", "Content-Type": "application/json"},
+    headers: {"X-Daybloom": "1", "Content-Type": "application/json"},
     body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error("Request failed. Check the values and try again.");
@@ -1668,7 +1676,7 @@ $("recap-save").onclick = () => $("recap-image").toBlob(blob => {
 });
 $("settings-btn").onclick = async () => {
   $("manage").open = false;
-  showAdvanced(localStorage.getItem("wellbeing-developer") === "1");
+  showAdvanced(localStorage.getItem("daybloom-developer") === "1");
   dialog.showModal();
   feedback("");
   prefs.hidden = true;
@@ -1688,7 +1696,7 @@ $("close-settings").onclick = () => dialog.close();
 $("developer").onchange = () => {
   const enabled = $("developer").checked;
   showAdvanced(enabled);
-  localStorage.setItem("wellbeing-developer", enabled ? "1" : "0");
+  localStorage.setItem("daybloom-developer", enabled ? "1" : "0");
   if (!enabled) {
     for (const field of $("advanced").elements) {
       const value = original[field.name];
@@ -1753,7 +1761,7 @@ async function themeRequest(action, fields = {}, button = null) {
   try {
     const response = await localPost("widget-themes", {action, ...fields});
     if (action === "download") {
-      download(await response.blob(), `${fields.id}.wellbeing-theme.json`);
+      download(await response.blob(), `${fields.id}.daybloom-theme.json`);
       $("theme-status").textContent = "Theme file downloaded.";
     } else {
       renderThemeGallery(await response.json());
@@ -1780,7 +1788,7 @@ for (const format of ["csv", "json"]) {
   $(format).onclick = async () => {
     try {
       const res = await localPost("export", {format});
-      download(await res.blob(), "wellbeing-sessions." + format);
+      download(await res.blob(), "daybloom-sessions." + format);
     } catch (err) { feedback(err.message); }
   };
 }
@@ -1788,7 +1796,7 @@ for (const format of ["csv", "json"]) {
 $("backup-download").onclick = async () => {
   try {
     const response = await localPost("backup", {action: "export"});
-    download(await response.blob(), "wellbeing-history-backup.json");
+    download(await response.blob(), "daybloom-history-backup.json");
     feedback("Backup downloaded. It can include private window titles.");
   } catch {
     feedback("Couldn’t create a backup. Backups from the dashboard have a 32 MB limit.");

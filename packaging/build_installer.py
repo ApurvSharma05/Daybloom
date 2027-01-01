@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 
 root = Path(__file__).resolve().parents[1]
-version = runpy.run_path(str(root / "wellbeing/__init__.py"))["__version__"]
+version = runpy.run_path(str(root / "daybloom/__init__.py"))["__version__"]
 launcher = root / "dist" / f"Daybloom-{version}.exe"
 output = root / "dist" / f"Daybloom-{version}-Windows-x64-Preview.msi"
 wix = sys.argv[1] if len(sys.argv) > 1 else "wix"

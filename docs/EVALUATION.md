@@ -26,10 +26,10 @@ Omit `--interactive` to regenerate screenshots in `build/preview`. The sample da
 
 | Area | Where to start | What to verify |
 | --- | --- | --- |
-| Activity | `wellbeing/tracker.py`, `classify.py` | Idle, sleep and midnight boundaries. Only the foreground window receives credit. Browser title matching can be ambiguous. |
-| Persistence | `wellbeing/storage.py`, `config.py` | SQLite WAL, atomic preferences, export and restore. The original Wellbeing data directory preserves upgrade continuity. |
-| Desktop | `wellbeing/__main__.py`, `widget.py` | Tk owns the main thread. The tray runs separately. Exercise quit and immediate relaunch. |
-| Dashboard | `wellbeing/server.py`, `web/`, `widget_themes.py` | Check loopback access rules, theme validation and browser-local preferences. |
+| Activity | `daybloom/tracker.py`, `classify.py` | Idle, sleep and midnight boundaries. Only the foreground window receives credit. Browser title matching can be ambiguous. |
+| Persistence | `daybloom/storage.py`, `config.py` | SQLite WAL, atomic preferences, export and restore. The original Daybloom data directory preserves upgrade continuity. |
+| Desktop | `daybloom/__main__.py`, `widget.py` | Tk owns the main thread. The tray runs separately. Exercise quit and immediate relaunch. |
+| Dashboard | `daybloom/server.py`, `web/`, `widget_themes.py` | Check loopback access rules, theme validation and browser-local preferences. |
 | Extensions | `extension/`, `packaging/firefox_extension.py` | Install Chromium separately from the included folder. Firefox is a development build. |
 
 Read [Privacy](../PRIVACY.md) before testing with real activity. Local history is sensitive.

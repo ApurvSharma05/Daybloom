@@ -1,4 +1,4 @@
-"""Install portable, data-only themes alongside the user's Wellbeing preferences."""
+"""Install portable, data-only themes alongside the user's Daybloom preferences."""
 import json
 import math
 import re
@@ -31,7 +31,8 @@ def contrast(a, b):
 
 
 def validate(theme):
-    if (not isinstance(theme, dict) or theme.keys() != FIELDS or theme["type"] != "wellbeing-widget-theme"
+    if (not isinstance(theme, dict) or theme.keys() != FIELDS
+            or theme["type"] not in ("daybloom-widget-theme", "wellbeing-widget-theme")
             or type(theme["version"]) is not int or theme["version"] != 1 or not valid_id(theme["id"])
             or theme["id"] in BUILT_IN):
         raise ValueError("Invalid theme pack")
@@ -50,7 +51,7 @@ def validate(theme):
     if (type(theme["opacity"]) not in (int, float) or not math.isfinite(theme["opacity"])
             or not .85 <= theme["opacity"] <= 1 or type(theme["glass"]) is not bool):
         raise ValueError("Invalid theme finish")
-    return theme
+    return dict(theme, type="daybloom-widget-theme")
 
 
 @lru_cache(maxsize=40)

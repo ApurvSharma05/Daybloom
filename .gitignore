@@ -13,3 +13,8 @@ wellbeing-sessions.json
 *.tmp
 dist/
 build/
+daybloom-pairing.json
+daybloom-history-backup.json
+daybloom-pc-summary.json
+daybloom-sessions.csv
+daybloom-sessions.json
